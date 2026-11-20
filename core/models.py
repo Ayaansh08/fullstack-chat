@@ -32,7 +32,7 @@ class MessageModel(Model):
 
     def notify_ws_clients(self):
         """
-        Inform client there is a new message.
+        Inform connected clients there is a new message via WebSockets.
         """
         notification = {
             'type': 'recieve_group_message',
@@ -40,21 +40,32 @@ class MessageModel(Model):
         }
 
         channel_layer = get_channel_layer()
-        print("user.id {}".format(self.user.id))
-        print("user.id {}".format(self.recipient.id))
+        if channel_layer is None:
+            return
 
-        async_to_sync(channel_layer.group_send)("{}".format(self.user.id), notification)
-        async_to_sync(channel_layer.group_send)("{}".format(self.recipient.id), notification)
+        try:
+            # Notify sender and recipient individual user channels
+            async_to_sync(channel_layer.group_send)("{}".format(self.user.id), notification)
+            async_to_sync(channel_layer.group_send)("{}".format(self.recipient.id), notification)
+
+            # Also notify conversation channel
+            min_id = min(self.user.id, self.recipient.id)
+            max_id = max(self.user.id, self.recipient.id)
+            conv_group = f"chat_{min_id}_{max_id}"
+            async_to_sync(channel_layer.group_send)(conv_group, notification)
+        except Exception:
+            pass
 
     def save(self, *args, **kwargs):
         """
-        Trims white spaces, saves the message and notifies the recipient via WS
+        Trims white spaces, saves the message and notifies clients via WS
         if the message is new.
         """
-        new = self.id
-        self.body = self.body.strip()  # Trimming whitespaces from the body
+        is_new = self.id is None
+        if self.body:
+            self.body = self.body.strip()
         super(MessageModel, self).save(*args, **kwargs)
-        if new is None:
+        if is_new:
             self.notify_ws_clients()
 
     # Meta
@@ -62,4 +73,4 @@ class MessageModel(Model):
         app_label = 'core'
         verbose_name = 'message'
         verbose_name_plural = 'messages'
-        ordering = ('-timestamp',)
+        ordering = ('-timestamp', '-id')

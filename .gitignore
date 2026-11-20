@@ -1,4 +1,7 @@
+# Python bytecode and caches
+__pycache__/
 *.py[cod]
+*$py.class
 
 # C extensions
 *.so
@@ -21,8 +24,18 @@ lib64
 # Installer logs
 pip-log.txt
 
-#Databases
+# Databases
 *.db
+*.sqlite3
+db.sqlite3
+
+# Environment variables
+.env
+
+# Virtual environments
+.venv/
+env/
+venv/
 
 # Unit test / coverage reports
 .coverage
@@ -37,5 +50,10 @@ nosetests.xml
 .project
 .pydevproject
 
-#VS Code
+# IDEs and Editors
+.idea/
+.vscode/
 .vscode
+
+# Operating System files
+.DS_Store

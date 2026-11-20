@@ -1,107 +1,122 @@
-# ChatApp  #
+# Django Chat Application
 
-![](http://g.recordit.co/JYruQDLd0h.gif)
+A full-stack, person-to-person chat application built using **Python, Django, HTML, CSS, JavaScript, REST API, and WebSockets**. Designed as a clean and robust project suitable for a college Full Stack Development Lab.
 
-A small functional person-to-person message center application built using Django.
-It has a REST API and uses WebSockets to notify clients of new messages and 
-avoid polling.
+**GitHub Repository:** [https://github.com/gaurav4707/Django_chat_app](https://github.com/gaurav4707/Django_chat_app)
 
-## Architecture ##
- - When a user logs in, the frontend downloads the user list and opens a
-   Websocket connection to the server (notifications channel).
- - When a user selects another user to chat, the frontend downloads the latest
-   15 messages (see settings) they've exchanged.
- - When a user sends a message, the frontend sends a POST to the REST API, then
-   Django saves the message and notifies the users involved using the Websocket
-   connection (sends the new message ID).
- - When the frontend receives a new message notification (with the message ID),
-   it performs a GET query to the API to download the received message.
+---
 
-## Scaling ##
+## Technology Stack
 
-### Requests ###
-"Because Channels takes Django into a multi-process model, you no longer run 
-everything in one process along with a WSGI server (of course, you’re still 
-free to do that if you don’t want to use Channels). Instead, you run one or 
-more interface servers, and one or more worker servers, connected by that 
-channel layer you configured earlier."
+- **Backend:** Python, Django
+- **REST API:** Django REST Framework (DRF)
+- **Real-Time Communication:** WebSockets via Django Channels
+- **Database:** SQLite (default, database-backed message storage) or MySQL
+- **Frontend:** HTML, CSS, JavaScript (jQuery, Bootstrap)
 
-In this case, I'm using the In-Memory channel system, but could be changed to
-the Redis backend to improve performance and spawn multiple workers in a
-distributed environment.
+---
 
-Please take a look at the link below for more information:
-https://channels.readthedocs.io/en/latest/introduction.html
+## Main Features
 
+- **Person-to-Person Messaging:** Direct, 1-on-1 private messaging between registered users.
+- **Conversation Selection:** Intuitive conversation list displaying available users and chat history.
+- **Recent 10–15 Message Retrieval:** Efficiently loads the latest 15 messages upon selecting a conversation to minimize initial load time.
+- **REST API-Based Message Operations:**
+  - `GET /api/v1/conversation/` – Retrieve conversation list.
+  - `GET /api/v1/message/?target=<username>` – Retrieve recent messages for a conversation.
+  - `GET /api/v1/message/<id>/` – Retrieve a specific message.
+  - `POST /api/v1/message/` – Send a new message.
+- **Real-Time WebSocket Notifications:** Real-time push notifications over WebSockets when new messages arrive, eliminating continuous polling.
+- **Database-Backed Message Storage:** All messages are persistently stored with sender, recipient, timestamp, and body.
 
-**update 04/06/19**
+---
 
-- using pipenv for package management
-- move to Channels 2
-- use redis as the channel layer backing store. for more information, please check [channels_redis](https://github.com/django/channels_redis)
+## Installation & Setup Instructions
 
-### Database ###
-For this demo, I'm using a simple MySQL setup. If more performance is required, 
-a MySQL cluster / shard could be deployed.
-
-PD: I'm using indexes to improve performance.
-
-## Assumptions ##
-Because of time constraints this project lacks of:
-
-- User Sign-In / Forgot Password
-- User Selector Pagination
-- Good Test Coverage
-- Better Comments / Documentation Strings
-- Frontend Tests
-- Modern Frontend Framework (like React)
-- Frontend Package (automatic lintin, building and minification)
-- Proper UX / UI design (looks plain bootstrap)
-
-## Run ##
-
-0. move to project root folder
-
-
-1. Create and activate a virtualenv (Python 3)
+### 1. Clone the Repository
 ```bash
-pipenv --python 3 shell
-```
-2. Install requirements
-```bash
-pipenv install
-```
-3. Create a MySQL database
-```sql
-CREATE DATABASE chat CHARACTER SET utf8;
-```
-4. Start Redis Server
-```bash
-redis-server
+git clone https://github.com/gaurav4707/Django_chat_app.git
+cd Django_chat_app
 ```
 
-5. Init database
+### 2. Create and Activate a Virtual Environment
+- **On Windows (PowerShell):**
+  ```powershell
+  python -m venv .venv
+  .venv\Scripts\Activate.ps1
+  ```
+- **On Linux / macOS:**
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  ```
+
+### 3. Install Dependencies
 ```bash
-./manage.py migrate
-```
-6. Run tests
-```bash
-./manage.py test
+pip install -r requirements.txt
 ```
 
-7. Create admin user
+### 4. Apply Database Migrations
 ```bash
-./manage.py createsuperuser
+python manage.py migrate
 ```
 
-8. Run development server
+### 5. Create Test Users / Superuser
+Create an administrator account:
 ```bash
-./manage.py runserver
+python manage.py createsuperuser
+```
+Or create quick test users via the Django shell:
+```bash
+python manage.py shell -c "from django.contrib.auth.models import User; User.objects.create_user('alice', '', 'alice123') if not User.objects.filter(username='alice').exists() else None; User.objects.create_user('bob', '', 'bob123') if not User.objects.filter(username='bob').exists() else None;"
 ```
 
-To override default settings, create a local_settings.py file in the chat folder.
-
-Message prefetch config (load last n messages):
-```python
-MESSAGES_TO_LOAD = 15
+### 6. Start the Django Development Server
+```bash
+python manage.py runserver
 ```
+Access the application in your browser at `http://127.0.0.1:8000/`.
+
+---
+
+## Redis Configuration (Optional)
+
+By default, the application runs out-of-the-box with **zero external dependencies** using Django Channels' `InMemoryChannelLayer` and SQLite.
+
+If you wish to run a multi-process or production-like channel layer with Redis:
+
+1. Install and start Redis on your machine:
+   - **Linux / macOS:** `redis-server`
+   - **Docker:** `docker run -p 6379:6379 -d redis`
+   - **Windows:** Run Redis via WSL or Memurai / native Redis service.
+2. Enable Redis in your environment:
+   - **Windows (PowerShell):**
+     ```powershell
+     $env:USE_REDIS="1"
+     python manage.py runserver
+     ```
+   - **Linux / macOS:**
+     ```bash
+     export USE_REDIS=1
+     python manage.py runserver
+     ```
+3. Additional environment variables (optional):
+   - `REDIS_HOST` (default: `127.0.0.1`)
+   - `REDIS_PORT` (default: `6379`)
+
+---
+
+## Running Automated Tests
+
+To verify that the application and API endpoints work properly, run:
+```bash
+python manage.py test
+```
+
+---
+
+## License & Attribution
+
+This project is open source and available under the terms of the [MIT License](LICENSE).
+Original implementation Copyright (c) 2018 Guillermo Colmenero.
+Configured and maintained by Gaurav ([https://github.com/gaurav4707/Django_chat_app](https://github.com/gaurav4707/Django_chat_app)).

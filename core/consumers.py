@@ -1,49 +1,79 @@
 
-# chat/consumers.py
-
-from channels.generic.websocket import AsyncWebsocketConsumer
 import json
+from urllib.parse import parse_qs
+from channels.generic.websocket import AsyncWebsocketConsumer
+from channels.db import database_sync_to_async
+from django.contrib.auth.models import User
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        user_id = self.scope["session"]["_auth_user_id"]
-        self.group_name = "{}".format(user_id)
-        # Join room group
+        user = self.scope.get("user")
+        if not user or not user.is_authenticated:
+            session = self.scope.get("session")
+            user_id = session.get("_auth_user_id") if session else None
+            if not user_id:
+                await self.close()
+                return
+        else:
+            user_id = user.id
 
+        self.user_id = str(user_id)
+        self.joined_groups = []
+
+        # Join individual user group for personal notifications
+        self.user_group = f"{self.user_id}"
         await self.channel_layer.group_add(
-            self.group_name,
+            self.user_group,
             self.channel_name
         )
+        self.joined_groups.append(self.user_group)
+
+        # Check if connecting for a specific conversation
+        target = self.scope.get("url_route", {}).get("kwargs", {}).get("target")
+        if not target:
+            query_string = self.scope.get("query_string", b"").decode("utf-8")
+            qs = parse_qs(query_string)
+            if "target" in qs and qs["target"]:
+                target = qs["target"][0]
+            elif "conversation" in qs and qs["conversation"]:
+                target = qs["conversation"][0]
+
+        if target:
+            target_user = await self.get_user_by_username(target)
+            if target_user:
+                min_id = min(int(self.user_id), target_user.id)
+                max_id = max(int(self.user_id), target_user.id)
+                self.conv_group = f"chat_{min_id}_{max_id}"
+                await self.channel_layer.group_add(
+                    self.conv_group,
+                    self.channel_name
+                )
+                self.joined_groups.append(self.conv_group)
 
         await self.accept()
 
+    @database_sync_to_async
+    def get_user_by_username(self, username):
+        try:
+            return User.objects.get(username=username)
+        except User.DoesNotExist:
+            return None
+
     async def disconnect(self, close_code):
-        # Leave room group
-        await self.channel_layer.group_discard(
-            self.group_name,
-            self.channel_name
-        )
+        for group in getattr(self, "joined_groups", []):
+            await self.channel_layer.group_discard(
+                group,
+                self.channel_name
+            )
 
-    # Receive message from WebSocket
-    async def receive(self, text_data=None,bytes_data = None):
-
-        text_data_json = json.loads(text_data)
-        message = text_data_json['message']
-        # Send message to room group
-        await self.channel_layer.group_send(
-            self.chat_group_name,
-            {
-                'type': 'recieve_group_message',
-                'message': message
-            }
-        )
+    async def receive(self, text_data=None, bytes_data=None):
+        # REST API is used for message operations per project synopsis;
+        # keep receive safe against unexpected payloads.
+        pass
 
     async def recieve_group_message(self, event):
-        message = event['message']
-
-        # Send message to WebSocket
-        await self.send(
-             text_data=json.dumps({
+        message = event.get('message')
+        await self.send(text_data=json.dumps({
             'message': message
         }))
