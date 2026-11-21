@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'accounts_social',
     'stories',
     'e2ee',
+    'platform',
 
     # 3rd party
     'rest_framework',

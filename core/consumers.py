@@ -4,6 +4,7 @@ from urllib.parse import parse_qs
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.contrib.auth.models import User
+from django.core.cache import cache
 
 
 class ChatConsumer(AsyncWebsocketConsumer):
@@ -20,6 +21,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         self.user_id = str(user_id)
         self.joined_groups = []
+
+        # Track active WS connections in cache
+        await self.increment_active_ws()
 
         # Join individual user group for personal notifications
         self.user_group = f"{self.user_id}"
@@ -60,7 +64,27 @@ class ChatConsumer(AsyncWebsocketConsumer):
         except User.DoesNotExist:
             return None
 
+    @database_sync_to_async
+    def increment_active_ws(self):
+        try:
+            if cache.get('active_ws_count') is None:
+                cache.set('active_ws_count', 1, None)
+            else:
+                cache.incr('active_ws_count')
+        except Exception:
+            pass
+
+    @database_sync_to_async
+    def decrement_active_ws(self):
+        try:
+            val = cache.get('active_ws_count', 0)
+            if val and val > 0:
+                cache.decr('active_ws_count')
+        except Exception:
+            pass
+
     async def disconnect(self, close_code):
+        await self.decrement_active_ws()
         for group in getattr(self, "joined_groups", []):
             await self.channel_layer.group_discard(
                 group,
