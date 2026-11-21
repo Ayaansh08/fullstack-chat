@@ -10,6 +10,8 @@ urlpatterns = [
 
     path('api/v1/stories/', include('stories.urls')),
 
+    path('api/v1/e2ee/', include('e2ee.urls')),
+
     path('', include('core.urls')),
 
     path('login/', auth_views.LoginView.as_view(), name='login'),

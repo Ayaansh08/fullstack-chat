@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from django.db.models import (Model, TextField, DateTimeField, ForeignKey,
-                              CASCADE)
+                              CharField, IntegerField, BooleanField, CASCADE)
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -18,7 +18,11 @@ class MessageModel(Model):
                            related_name='to_user', db_index=True)
     timestamp = DateTimeField('timestamp', auto_now_add=True, editable=False,
                               db_index=True)
-    body = TextField('body')
+    body = TextField('body', blank=True, default='')
+    ciphertext = TextField('ciphertext', blank=True, null=True)
+    iv = CharField('iv', max_length=64, blank=True, null=True)
+    key_version = IntegerField('key_version', default=1, blank=True, null=True)
+    is_encrypted = BooleanField('is_encrypted', default=False)
 
     def __str__(self):
         return str(self.id)
