@@ -39,6 +39,7 @@ INSTALLED_APPS = [
 
     # Apps
     'core',
+    'accounts_social',
 
     # 3rd party
     'rest_framework',

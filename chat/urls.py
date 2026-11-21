@@ -6,6 +6,8 @@ urlpatterns = [
 
     path('admin/', admin.site.urls),
 
+    path('api/v1/accounts/', include('accounts_social.urls')),
+
     path('', include('core.urls')),
 
     path('login/', auth_views.LoginView.as_view(), name='login'),

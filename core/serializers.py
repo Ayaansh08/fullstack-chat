@@ -26,6 +26,9 @@ class MessageModelSerializer(ModelSerializer):
         recipient = get_object_or_404(User, username=recipient_username)
         if recipient == user:
             raise serializers.ValidationError({'recipient': 'Cannot send message to yourself.'})
+        from accounts_social.services import are_friends
+        if not are_friends(user, recipient):
+            raise serializers.ValidationError({'error': 'You can only exchange messages with accepted friends.'})
         msg = MessageModel(recipient=recipient,
                            body=validated_data['body'],
                            user=user)

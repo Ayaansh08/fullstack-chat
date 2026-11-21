@@ -77,3 +77,27 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps({
             'message': message
         }))
+
+    async def friend_request(self, event):
+        await self.send(text_data=json.dumps({
+            'event': 'friend.request',
+            'data': event.get('data', {})
+        }))
+
+    async def friend_accepted(self, event):
+        await self.send(text_data=json.dumps({
+            'event': 'friend.accepted',
+            'data': event.get('data', {})
+        }))
+
+    async def story_new(self, event):
+        await self.send(text_data=json.dumps({
+            'event': 'story.new',
+            'data': event.get('data', {})
+        }))
+
+    async def unread_update(self, event):
+        await self.send(text_data=json.dumps({
+            'event': 'unread.update',
+            'data': event.get('data', {})
+        }))

@@ -18,6 +18,17 @@ class MessageApiTestCase(APITestCase):
         self.test_user3 = User.objects.create(username='u3', password='u3')
         self.test_user3.set_password('u3')
         self.test_user3.save()
+        from accounts_social.models import Friendship
+        Friendship.objects.create(
+            from_user=self.test_user1,
+            to_user=self.test_user2,
+            status=Friendship.STATUS_ACCEPTED
+        )
+        Friendship.objects.create(
+            from_user=self.test_user1,
+            to_user=self.test_user3,
+            status=Friendship.STATUS_ACCEPTED
+        )
 
     def test_list_request(self):
         self.login_user1()
@@ -125,6 +136,18 @@ class MessageApiTestCase(APITestCase):
         # The retrieved messages must be the latest messages (24 down to 10)
         self.assertEqual(results[0]['body'], 'Message 24')
         self.assertEqual(results[14]['body'], 'Message 10')
+        self.logout()
+
+    def test_non_friends_cannot_send_or_read_messages(self):
+        # u2 and u3 are not friends
+        self.login_user2()
+        url = reverse('message-api-list')
+        response = self.client.post(url, {'recipient': 'u3', 'body': 'Hey stranger'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        # GET messages with non-friend target returns 403
+        resp_get = self.client.get('/api/v1/message/?target=u3', format='json')
+        self.assertEqual(resp_get.status_code, status.HTTP_403_FORBIDDEN)
         self.logout()
 
     def test_invalid_conversation_target(self):

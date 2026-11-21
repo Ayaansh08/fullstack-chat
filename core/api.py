@@ -11,6 +11,7 @@ from chat import settings
 from core.serializers import (MessageModelSerializer, UserModelSerializer,
                               ConversationSerializer)
 from core.models import MessageModel
+from accounts_social.services import are_friends, get_friend_ids
 
 
 class CsrfExemptSessionAuthentication(SessionAuthentication):
@@ -40,8 +41,11 @@ class MessageModelViewSet(ModelViewSet):
     pagination_class = MessagePagination
 
     def list(self, request, *args, **kwargs):
-        self.queryset = self.queryset.filter(Q(recipient=request.user) |
-                                             Q(user=request.user))
+        friend_ids = get_friend_ids(request.user)
+        self.queryset = self.queryset.filter(
+            (Q(recipient=request.user, user_id__in=friend_ids) |
+             Q(user=request.user, recipient_id__in=friend_ids))
+        )
         target = (self.request.query_params.get('target', None) or
                   self.request.query_params.get('conversation', None))
         if target is not None:
@@ -50,9 +54,15 @@ class MessageModelViewSet(ModelViewSet):
                     {'error': f"User '{target}' does not exist."},
                     status=status.HTTP_404_NOT_FOUND
                 )
+            target_user = User.objects.get(username=target)
+            if not are_friends(request.user, target_user):
+                return Response(
+                    {'error': 'You can only view messages with accepted friends.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             self.queryset = self.queryset.filter(
-                Q(recipient=request.user, user__username=target) |
-                Q(recipient__username=target, user=request.user))
+                Q(recipient=request.user, user=target_user) |
+                Q(recipient=target_user, user=request.user))
         return super(MessageModelViewSet, self).list(request, *args, **kwargs)
 
     def retrieve(self, request, *args, **kwargs):
@@ -60,8 +70,25 @@ class MessageModelViewSet(ModelViewSet):
             self.queryset.filter(Q(recipient=request.user) |
                                  Q(user=request.user),
                                  Q(pk=kwargs['pk'])))
+        other_user = msg.user if msg.user != request.user else msg.recipient
+        if not are_friends(request.user, other_user):
+            return Response(
+                {'error': 'You can only view messages with accepted friends.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
         serializer = self.get_serializer(msg)
         return Response(serializer.data)
+
+    def create(self, request, *args, **kwargs):
+        recipient_username = request.data.get('recipient')
+        if recipient_username:
+            target_user = User.objects.filter(username=recipient_username).first()
+            if target_user and not are_friends(request.user, target_user):
+                return Response(
+                    {'error': 'You can only exchange messages with accepted friends.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+        return super(MessageModelViewSet, self).create(request, *args, **kwargs)
 
 
 class ConversationViewSet(viewsets.ViewSet):
@@ -73,7 +100,8 @@ class ConversationViewSet(viewsets.ViewSet):
 
     def list(self, request):
         current_user = request.user
-        other_users = User.objects.exclude(id=current_user.id)
+        friend_ids = get_friend_ids(current_user)
+        other_users = User.objects.filter(id__in=friend_ids)
 
         conversations = []
         for other in other_users:
@@ -118,6 +146,12 @@ class ConversationViewSet(viewsets.ViewSet):
             return Response(
                 {'error': "Cannot chat with yourself."},
                 status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not are_friends(current_user, other):
+            return Response(
+                {'error': 'You can only view conversations with accepted friends.'},
+                status=status.HTTP_403_FORBIDDEN
             )
 
         last_msg = MessageModel.objects.filter(
