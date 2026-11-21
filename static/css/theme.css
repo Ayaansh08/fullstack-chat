@@ -306,7 +306,8 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     border-right: 1.5px solid var(--ink);
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100%;
+    min-height: 0;
     overflow: hidden;
     position: relative;
     z-index: 10;
@@ -326,7 +327,8 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     flex: 1;
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100%;
+    min-height: 0;
     background-color: var(--paper);
     overflow: hidden;
     position: relative;
@@ -339,7 +341,8 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     border-left: 1.5px solid var(--ink);
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100%;
+    min-height: 0;
     overflow-y: auto;
     transition: transform 160ms ease-out, width 160ms ease-out;
 }
@@ -411,6 +414,9 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     gap: 12px;
     overflow-x: auto;
     scrollbar-width: thin;
+    min-height: 110px;
+    box-sizing: border-box;
+    flex-shrink: 0;
 }
 .postal-stories-strip::-webkit-scrollbar { height: 4px; }
 .postal-stories-strip::-webkit-scrollbar-thumb { background: var(--rule); }
@@ -883,6 +889,7 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
 }
 
 .postal-e2ee-banner {
@@ -896,10 +903,12 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     font-size: 11px;
     color: var(--ink-soft);
     letter-spacing: 0.04em;
+    flex-shrink: 0;
 }
 
 .messages-stream {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 20px;
     list-style: none;
@@ -985,6 +994,7 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     display: flex;
     gap: 12px;
     align-items: flex-end;
+    flex-shrink: 0;
 }
 
 .compose-input {
@@ -1175,6 +1185,49 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     padding: 40px 24px;
     text-align: center;
     color: var(--ink-soft);
+}
+
+/* Bootstrap List Group Override (Editorial Paper / Night Press) */
+.list-group {
+    background-color: transparent !important;
+    border-radius: 0 !important;
+}
+.list-group-item {
+    background-color: var(--paper) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--rule) !important;
+    border-radius: 0 !important;
+}
+.list-group-item:first-child,
+.list-group-item:last-child {
+    border-radius: 0 !important;
+}
+.list-group-item.text-muted {
+    background-color: transparent !important;
+    color: var(--ink-soft) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    text-align: center !important;
+    padding: 24px 16px !important;
+    border-color: var(--rule) !important;
+}
+.list-group-item.conversation-item {
+    background-color: var(--paper) !important;
+    border-bottom: 1px solid var(--rule) !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    color: var(--ink) !important;
+}
+.list-group-item.conversation-item:hover {
+    background-color: var(--paper-2) !important;
+}
+.list-group-item.conversation-item.active {
+    background-color: var(--paper-2) !important;
+    border-left: 3px solid var(--postal) !important;
+    color: var(--ink) !important;
 }
 .editorial-empty-glyph {
     margin-bottom: 14px;

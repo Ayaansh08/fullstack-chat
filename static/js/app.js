@@ -48,10 +48,18 @@ function updateConversationPreview(username, lastMessage) {
 }
 
 function loadConversations() {
+    if (typeof window.loadConversations === 'function' && window.loadConversations !== loadConversations) {
+        window.loadConversations();
+        return;
+    }
     $.getJSON('/api/v1/conversation/', function (data) {
         conversationList.empty();
         if (!data || data.length === 0) {
-            conversationList.html('<div class="list-group-item text-muted">No other users found.</div>');
+            conversationList.html(`
+                <div class="editorial-empty-state">
+                    <p class="mono-meta">No conversations yet.</p>
+                </div>
+            `);
             return;
         }
 

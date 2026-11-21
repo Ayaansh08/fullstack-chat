@@ -67,8 +67,15 @@
             
             <!-- Contact Sheet Story Row (Bespoke Component 2) -->
             <div class="postal-stories-strip" id="stories-contact-strip" aria-label="24-Hour Stories Contact Sheet">
-                <!-- Populated dynamically via stories.json / API -->
-                <div class="skeleton-rule short"></div>
+                <div class="story-thumb-card is-self" id="card-your-story">
+                    <div class="story-thumb-frame">
+                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                            <svg class="postal-icon" style="stroke: var(--postal);"><use href="#icon-plus"></use></svg>
+                            <span class="mono-meta" style="font-size: 9px; margin-top: 4px;">Post</span>
+                        </div>
+                    </div>
+                    <div class="story-user-label">Your Story</div>
+                </div>
             </div>
 
             <!-- List Tabs Header -->

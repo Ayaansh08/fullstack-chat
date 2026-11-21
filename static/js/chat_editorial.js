@@ -1345,26 +1345,30 @@
     // Document Ready
     // -------------------------------------------------------------------------
     $(document).ready(async function () {
-        initTheme();
-        initRailNavigation();
-        initSearch();
-        initStoryControls();
-        initSealAndE2EE();
-        initProfileModals();
-        initSettings();
-        hookExistingChat();
+        try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
+        try { initRailNavigation(); } catch (e) { console.error('initRailNavigation error:', e); }
+        try { initSearch(); } catch (e) { console.error('initSearch error:', e); }
+        try { initStoryControls(); } catch (e) { console.error('initStoryControls error:', e); }
+        try { initSealAndE2EE(); } catch (e) { console.error('initSealAndE2EE error:', e); }
+        try { initProfileModals(); } catch (e) { console.error('initProfileModals error:', e); }
+        try { initSettings(); } catch (e) { console.error('initSettings error:', e); }
+        try { hookExistingChat(); } catch (e) { console.error('hookExistingChat error:', e); }
 
         // Initialize user E2EE keys
-        if (window.currentUser && window.E2EE) {
-            await window.E2EE.init(window.currentUser);
+        try {
+            if (window.currentUser && window.E2EE) {
+                await window.E2EE.init(window.currentUser);
+            }
+        } catch (e) {
+            console.warn('E2EE key initialization warning:', e);
         }
 
         // Initialize personal WS connection
-        initPersonalWebSocket();
+        try { initPersonalWebSocket(); } catch (e) { console.error('initPersonalWebSocket error:', e); }
 
-        // Load modules
-        loadStories();
-        fetchUnreadCounts();
+        // Load stories and unread counts
+        try { await loadStories(); } catch (e) { console.error('loadStories error:', e); }
+        try { await fetchUnreadCounts(); } catch (e) { console.error('fetchUnreadCounts error:', e); }
 
         $('.postal-tab-btn[data-tab]').on('click', function () {
             switchListTab($(this).data('tab'));
