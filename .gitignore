@@ -57,3 +57,8 @@ nosetests.xml
 
 # Operating System files
 .DS_Store
+
+# Runtime / Media files
+run/
+media/
+

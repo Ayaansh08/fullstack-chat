@@ -1,14 +1,14 @@
 /**
  * Postal Correspondence Frontend Application Logic
- * Integrates editorial layout, bespoke components, contacts, stories, E2EE stubs, and broadsheet analytics.
+ * Strictly connects to real backend APIs and WebSockets.
+ * NO FAKE DATA: empty states are displayed when no data exists in the database.
  */
 
 (function (window, $) {
     'use strict';
 
-    // Global application state
     const App = {
-        activeTab: 'conversations', // 'conversations' | 'requests' | 'search'
+        activeTab: 'conversations',
         activeStoryGroup: null,
         activeStoryIndex: 0,
         storyTimer: null,
@@ -16,11 +16,55 @@
         storyProgress: 0,
         currentRecipientData: null,
         charts: {},
-        unreadData: { total_unread: 0, conversations: {} }
+        unreadData: { total_unread: 0, conversations: {} },
+        personalSocket: null
     };
 
     // -------------------------------------------------------------------------
-    // 1. Theme Management (Light "Paper" vs Dark "Night Press")
+    // 1. Personal WebSocket Connection for Real-Time Signals
+    // -------------------------------------------------------------------------
+    function initPersonalWebSocket() {
+        if (!window.currentUser) return;
+        const wsScheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+        const wsUrl = `${wsScheme}${window.location.host}/ws/`;
+
+        try {
+            App.personalSocket = new WebSocket(wsUrl);
+            App.personalSocket.onmessage = function (e) {
+                try {
+                    const data = JSON.parse(e.data);
+                    if (data.event === 'friend.request') {
+                        loadRequests();
+                    } else if (data.event === 'friend.accepted') {
+                        loadFriends();
+                        loadRequests();
+                        if (typeof window.loadConversations === 'function') window.loadConversations();
+                    } else if (data.event === 'story.new') {
+                        loadStories();
+                    } else if (data.event === 'unread.update') {
+                        fetchUnreadCounts();
+                    } else if (data.message) {
+                        // Incoming message notification
+                        fetchUnreadCounts();
+                        if (typeof window.fetchAndAppendMessage === 'function') {
+                            window.fetchAndAppendMessage(data.message);
+                        }
+                    }
+                } catch (err) {
+                    console.error('Error handling WS event:', err);
+                }
+            };
+            App.personalSocket.onclose = function () {
+                // Reconnect after 3s
+                setTimeout(initPersonalWebSocket, 3000);
+            };
+        } catch (e) {
+            console.warn('Personal WS init error:', e);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Theme Management (Light "Paper" vs Dark "Night Press")
     // -------------------------------------------------------------------------
     function initTheme() {
         const savedTheme = localStorage.getItem('postal_theme');
@@ -39,7 +83,6 @@
             document.documentElement.setAttribute('data-theme', next);
             localStorage.setItem('postal_theme', next);
             updateThemeIcon();
-            // Re-render charts for theme contrast if active
             if ($('#broadsheet-view').is(':visible')) {
                 loadBroadsheetData();
             }
@@ -53,7 +96,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 2. Favicon & Document Title Unread Indicators
+    // 3. Favicon & Document Title Unread Indicators
     // -------------------------------------------------------------------------
     function updateFaviconAndTitle(totalUnread) {
         App.unreadData.total_unread = totalUnread;
@@ -64,21 +107,18 @@
             document.title = baseTitle;
         }
 
-        // Draw dynamic favicon dot onto canvas
         try {
             const canvas = document.createElement('canvas');
             canvas.width = 32;
             canvas.height = 32;
             const ctx = canvas.getContext('2d');
 
-            // Stamp border
             ctx.fillStyle = '#F3EBDD';
             ctx.fillRect(0, 0, 32, 32);
             ctx.strokeStyle = '#1F1B16';
             ctx.lineWidth = 2;
             ctx.strokeRect(1, 1, 30, 30);
 
-            // Stamp envelope glyph
             ctx.strokeStyle = '#2F4A3A';
             ctx.lineWidth = 2;
             ctx.strokeRect(5, 8, 22, 16);
@@ -88,7 +128,6 @@
             ctx.lineTo(27, 9);
             ctx.stroke();
 
-            // Unread vermilion dot
             if (totalUnread > 0) {
                 ctx.fillStyle = '#D9421C';
                 ctx.beginPath();
@@ -118,7 +157,7 @@
             updateFaviconAndTitle(data.total_unread);
             renderUnreadPostmarks();
         } catch (err) {
-            console.error('Error loading unread counts:', err);
+            // Silently handle if unauthenticated
         }
     }
 
@@ -134,7 +173,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 3. Navigation Rail & Views Switcher
+    // 4. Navigation Rail & Views Switcher
     // -------------------------------------------------------------------------
     function initRailNavigation() {
         $('.rail-btn[data-nav]').on('click', function () {
@@ -155,7 +194,6 @@
                 } else if (target === 'contacts') {
                     switchListTab('friends');
                 } else if (target === 'stories') {
-                    // Open story creator or focus story strip
                     $('#modal-create-story').addClass('show');
                 } else if (target === 'settings') {
                     $('#modal-settings').addClass('show');
@@ -196,6 +234,7 @@
 
         if (tabName === 'conversations') {
             $('#tab-pane-conversations').show();
+            if (typeof window.loadConversations === 'function') window.loadConversations();
         } else if (tabName === 'friends') {
             $('#tab-pane-friends').show();
             loadFriends();
@@ -209,7 +248,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 4. Feature Area (1): Contacts & Directory
+    // 5. Contacts & Directory (Real DB)
     // -------------------------------------------------------------------------
     async function loadFriends() {
         const container = $('#friends-list-container');
@@ -225,7 +264,7 @@
                 container.html(`
                     <div class="editorial-empty-state">
                         <svg class="editorial-empty-glyph"><use href="#icon-contacts"></use></svg>
-                        <div class="editorial-empty-text">No correspondents yet</div>
+                        <div class="editorial-empty-text">No friends yet</div>
                         <p class="mono-meta">Search the directory to exchange letters.</p>
                     </div>
                 `);
@@ -241,10 +280,9 @@
                         <div style="flex: 1; min-width: 0;">
                             <div style="display: flex; align-items: baseline; justify-content: space-between;">
                                 <strong class="name-heading" style="font-size: 15px;">${f.display_name || f.username}</strong>
-                                <span class="mono-meta">${f.last_seen}</span>
                             </div>
                             <div style="font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                ${f.custom_status || f.bio || 'Active correspondent'}
+                                ${f.custom_status || f.bio || 'Accepted Correspondent'}
                             </div>
                         </div>
                         <button class="postal-btn btn-view-profile" data-username="${f.username}" style="padding: 4px 8px; margin-left: 8px;" title="View Profile">
@@ -255,18 +293,15 @@
             });
             container.html(html);
 
-            // Click friend to open chat
             container.find('.conversation-item').on('click', function (e) {
                 if ($(e.target).closest('.btn-view-profile').length) return;
                 const username = $(this).data('username');
-                openConversationWith(username);
+                window.selectConversation(username);
             });
 
-            // Click profile button
             container.find('.btn-view-profile').on('click', function () {
                 const username = $(this).data('username');
-                const friend = friends.find(f => f.username === username);
-                if (friend) showOtherUserProfile(friend);
+                showOtherUserProfile(username);
             });
 
         } catch (err) {
@@ -291,9 +326,8 @@
             const incoming = data.incoming || [];
             const outgoing = data.outgoing || [];
 
-            // Incoming
             if (incoming.length === 0) {
-                incContainer.html('<p class="mono-meta" style="padding: 12px 16px;">No incoming correspondence requests.</p>');
+                incContainer.html('<p class="mono-meta" style="padding: 12px 16px;">No incoming requests.</p>');
             } else {
                 let html = '';
                 incoming.forEach(req => {
@@ -301,7 +335,6 @@
                         <div class="border-b-rule" style="padding: 12px 14px; background: var(--paper-2); margin-bottom: 8px;">
                             <div style="display: flex; justify-content: space-between; align-items: baseline;">
                                 <strong class="name-heading" style="font-size: 15px;">${req.user.display_name}</strong>
-                                <span class="mono-meta">${req.created_at}</span>
                             </div>
                             <p style="font-size: 12.5px; font-style: italic; margin: 4px 0 10px;">"${req.note || 'Would like to exchange letters.'}"</p>
                             <div style="display: flex; gap: 8px;">
@@ -314,7 +347,6 @@
                 incContainer.html(html);
             }
 
-            // Outgoing
             if (outgoing.length === 0) {
                 outContainer.html('<p class="mono-meta" style="padding: 12px 16px;">No pending outgoing requests.</p>');
             } else {
@@ -324,7 +356,7 @@
                         <div class="border-b-rule" style="padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;">
                             <div>
                                 <strong style="font-size: 13px;">${req.recipient.display_name}</strong>
-                                <div class="mono-meta" style="font-size: 10px;">Dispatched ${req.created_at}</div>
+                                <div class="mono-meta" style="font-size: 10px;">Dispatched</div>
                             </div>
                             <button class="postal-btn btn-cancel-req" data-id="${req.id}" style="padding: 3px 8px; font-size: 11px;">Cancel</button>
                         </div>
@@ -333,13 +365,13 @@
                 outContainer.html(html);
             }
 
-            // Bind actions
             incContainer.find('.btn-accept-req').on('click', async function () {
                 const id = $(this).data('id');
                 $(this).prop('disabled', true).text('Accepting...');
                 await window.api.post(`/api/v1/accounts/requests/${id}/accept/`);
                 loadRequests();
                 loadFriends();
+                if (typeof window.loadConversations === 'function') window.loadConversations();
             });
 
             incContainer.find('.btn-decline-req').on('click', async function () {
@@ -352,7 +384,7 @@
             outContainer.find('.btn-cancel-req').on('click', async function () {
                 const id = $(this).data('id');
                 $(this).prop('disabled', true).text('Cancelling...');
-                await window.api.delete(`/api/v1/accounts/requests/${id}`);
+                await window.api.delete(`/api/v1/accounts/requests/${id}/`);
                 loadRequests();
             });
 
@@ -361,7 +393,6 @@
         }
     }
 
-    // Debounced Directory Search
     let searchTimer = null;
     function initSearch() {
         $('#search-people-input').on('input', function () {
@@ -382,7 +413,7 @@
                     <div class="editorial-empty-state">
                         <svg class="editorial-empty-glyph"><use href="#icon-search"></use></svg>
                         <div class="editorial-empty-text">No correspondents found</div>
-                        <p class="mono-meta">Try searching by author name or field.</p>
+                        <p class="mono-meta">Search by username or display name.</p>
                     </div>
                 `);
                 return;
@@ -391,7 +422,9 @@
             let html = '';
             list.forEach(u => {
                 let actionBtn = '';
-                if (u.relationship_status === 'incoming_request') {
+                if (u.relationship_status === 'friend') {
+                    actionBtn = '<span class="mono-meta" style="color: var(--postal);">Friend</span>';
+                } else if (u.relationship_status === 'incoming_request') {
                     actionBtn = '<span class="mono-meta" style="color: var(--postal);">Sent you a request</span>';
                 } else if (u.relationship_status === 'pending_outgoing') {
                     actionBtn = '<span class="mono-meta">Request Pending</span>';
@@ -427,32 +460,36 @@
     }
 
     // -------------------------------------------------------------------------
-    // 5. Bespoke Component 2: Stories (Contact Sheet 24h Dispatches)
+    // 6. Stories: Contact Sheet Film Row & Fullscreen Viewer (Real DB)
     // -------------------------------------------------------------------------
     async function loadStories() {
         const strip = $('#stories-contact-strip');
         try {
             const storyGroups = await window.api.get('/api/v1/stories/');
-            if (!storyGroups || storyGroups.length === 0) return;
+            window.STORY_GROUPS = storyGroups || [];
 
-            window.STORY_GROUPS = storyGroups;
-            let html = '';
-
-            storyGroups.forEach((group, gIdx) => {
-                const isSelf = group.is_self;
-                const unseenClass = group.has_unseen ? 'unseen' : 'seen';
-                const selfClass = isSelf ? 'is-self' : '';
-                const latestItem = group.items[0];
-
-                let previewContent = '';
-                if (isSelf && (!group.items || group.items.length === 0)) {
-                    previewContent = `
+            let html = `
+                <div class="story-thumb-card is-self" id="card-your-story">
+                    <div class="story-thumb-frame">
                         <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
                             <svg class="postal-icon" style="stroke: var(--postal);"><use href="#icon-plus"></use></svg>
                             <span class="mono-meta" style="font-size: 9px; margin-top: 4px;">Post</span>
                         </div>
-                    `;
-                } else if (latestItem && latestItem.type === 'text') {
+                    </div>
+                    <div class="story-user-label">Your Story</div>
+                </div>
+            `;
+
+            (storyGroups || []).forEach((group, gIdx) => {
+                if (group.is_self) {
+                    // Update self story tile
+                    return;
+                }
+                const unseenClass = group.has_unseen ? 'unseen' : 'seen';
+                const latestItem = group.items[0];
+
+                let previewContent = '';
+                if (latestItem && latestItem.type === 'text') {
                     previewContent = `
                         <div class="story-thumb-inner" style="background-color: ${latestItem.bg_color}; color: #F3EBDD;">
                             ${latestItem.text.substring(0, 32)}...
@@ -467,25 +504,30 @@
                 }
 
                 html += `
-                    <div class="story-thumb-card ${unseenClass} ${selfClass}" data-group-index="${gIdx}">
+                    <div class="story-thumb-card ${unseenClass}" data-group-index="${gIdx}">
                         <div class="story-thumb-frame">
                             ${previewContent}
                         </div>
-                        <div class="story-user-label">${isSelf ? 'Your Story' : group.user.display_name.split(' ')[0]}</div>
+                        <div class="story-user-label">${group.user.display_name.split(' ')[0]}</div>
                     </div>
                 `;
             });
 
             strip.html(html);
 
-            strip.find('.story-thumb-card').on('click', function () {
-                const gIdx = $(this).data('group-index');
-                const group = window.STORY_GROUPS[gIdx];
-                if (group.is_self && (!group.items || group.items.length === 0)) {
-                    $('#modal-create-story').addClass('show');
+            $('#card-your-story').on('click', function () {
+                const selfGroup = (window.STORY_GROUPS || []).find(g => g.is_self);
+                if (selfGroup && selfGroup.items && selfGroup.items.length > 0) {
+                    const idx = window.STORY_GROUPS.indexOf(selfGroup);
+                    openStoryViewer(idx, 0);
                 } else {
-                    openStoryViewer(gIdx, 0);
+                    $('#modal-create-story').addClass('show');
                 }
+            });
+
+            strip.find('.story-thumb-card:not(#card-your-story)').on('click', function () {
+                const gIdx = $(this).data('group-index');
+                openStoryViewer(gIdx, 0);
             });
 
         } catch (e) {
@@ -497,13 +539,14 @@
         App.activeStoryGroup = groupIndex;
         App.activeStoryIndex = itemIndex;
         const group = window.STORY_GROUPS[groupIndex];
+        if (!group) return;
         const item = group.items[itemIndex];
         if (!item) return;
 
         const viewer = $('#postal-story-viewer');
         viewer.addClass('active');
 
-        // Render progress segments
+        // Progress ticks
         const progressStrip = $('#story-progress-strip');
         let progHtml = '';
         for (let i = 0; i < group.items.length; i++) {
@@ -516,20 +559,19 @@
         }
         progressStrip.html(progHtml);
 
-        // Header info
         $('#story-author-name').text(group.user.display_name);
-        $('#story-created-time').text(item.created_at);
+        $('#story-created-time').text(new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
-        // Viewer count for owner
         if (group.is_self) {
             $('#story-owner-controls').show();
             $('#story-viewer-count-chip').text(`${item.viewers_count || 0} Viewers`);
             $('#story-delete-btn').show().data('story-id', item.id);
         } else {
             $('#story-owner-controls').hide();
+            // Record view idempotently
+            window.api.post(`/api/v1/stories/${item.id}/view/`).catch(() => {});
         }
 
-        // Render content
         const body = $('#story-viewer-body');
         if (item.type === 'text') {
             body.html(`
@@ -543,13 +585,12 @@
         } else if (item.type === 'image') {
             body.html(`
                 <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
-                    <img src="${item.media_url}" alt="Dispatch Media" style="max-width: 100%; max-height: 80%; border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);" />
+                    <img src="${item.media_url}" alt="Story Media" style="max-width: 100%; max-height: 80%; border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);" />
                     <p class="mono-meta" style="margin-top: 14px; text-align: center;">${item.caption || ''}</p>
                 </div>
             `);
         }
 
-        // Mark as seen
         group.has_unseen = false;
         $(`.story-thumb-card[data-group-index="${groupIndex}"]`).removeClass('unseen').addClass('seen');
 
@@ -560,7 +601,7 @@
         clearInterval(App.storyTimer);
         App.storyProgress = 0;
         App.storyPaused = false;
-        const duration = 5000; // 5 seconds
+        const duration = 5000;
         const step = 50;
 
         const currentFill = $(`#story-tick-${App.activeStoryIndex} .story-tick-fill`);
@@ -581,6 +622,7 @@
     function advanceStory(direction) {
         clearInterval(App.storyTimer);
         const group = window.STORY_GROUPS[App.activeStoryGroup];
+        if (!group) return;
         const nextIdx = App.activeStoryIndex + direction;
 
         if (nextIdx >= 0 && nextIdx < group.items.length) {
@@ -601,11 +643,9 @@
     }
 
     function initStoryControls() {
-        // Navigation taps
         $('#story-tap-prev').on('click', () => advanceStory(-1));
         $('#story-tap-next').on('click', () => advanceStory(1));
 
-        // Press-and-hold to pause
         $('#postal-story-viewer').on('mousedown touchstart', function (e) {
             if ($(e.target).closest('#story-close-btn, #story-delete-btn, #story-viewers-btn').length) return;
             App.storyPaused = true;
@@ -613,7 +653,6 @@
             App.storyPaused = false;
         });
 
-        // Close button & Esc key
         $('#story-close-btn').on('click', closeStoryViewer);
         $(document).on('keydown', function (e) {
             if ($('#postal-story-viewer').hasClass('active')) {
@@ -623,17 +662,15 @@
             }
         });
 
-        // Delete story handler
         $('#story-delete-btn').on('click', async function () {
             const storyId = $(this).data('story-id');
-            if (confirm('Permanently burn and discard this story dispatch?')) {
-                await window.api.delete(`/api/v1/stories/${storyId}`);
+            if (confirm('Permanently delete this story dispatch?')) {
+                await window.api.delete(`/api/v1/stories/${storyId}/`);
                 closeStoryViewer();
                 loadStories();
             }
         });
 
-        // Create Story Modal Form
         $('#create-story-type-tabs .postal-tab-btn').on('click', function () {
             $('#create-story-type-tabs .postal-tab-btn').removeClass('active');
             $(this).addClass('active');
@@ -647,12 +684,11 @@
             }
         });
 
-        // Client-side 5 MB file check
         $('#story-file-input').on('change', function (e) {
             const file = e.target.files[0];
             if (!file) return;
             if (file.size > 5 * 1024 * 1024) {
-                alert('File exceeds the postal limit of 5 Megabytes. Please choose a smaller plate.');
+                alert('File exceeds the postal limit of 5 Megabytes.');
                 $(this).val('');
                 return;
             }
@@ -663,59 +699,56 @@
             reader.readAsDataURL(file);
         });
 
-        // Submit story dispatch
         $('#btn-submit-story').on('click', async function () {
             const isImage = $('#tab-story-image').hasClass('active');
-            let payload = {};
+            const formData = new FormData();
 
             if (isImage) {
-                const imgData = $('#story-image-preview').attr('src');
-                if (!imgData) {
+                const fileInput = document.getElementById('story-file-input');
+                if (!fileInput.files[0]) {
                     alert('Please select an image file first.');
                     return;
                 }
-                payload = {
-                    type: 'image',
-                    media_data: imgData,
-                    caption: $('#story-image-caption').val() || 'Photographic Dispatch'
-                };
+                formData.append('type', 'image');
+                formData.append('image', fileInput.files[0]);
+                formData.append('caption', $('#story-image-caption').val() || '');
             } else {
                 const text = $('#story-text-input').val().trim();
                 if (!text) {
                     alert('Please write your dispatch text.');
                     return;
                 }
-                payload = {
-                    type: 'text',
-                    text: text,
-                    bg_color: $('#story-bg-color').val() || '#2F4A3A',
-                    caption: $('#story-text-caption').val() || 'Marginalia'
-                };
+                formData.append('type', 'text');
+                formData.append('text', text);
+                formData.append('bg_color', $('#story-bg-color').val() || '#2F4A3A');
+                formData.append('caption', $('#story-text-caption').val() || '');
             }
 
-            $(this).prop('disabled', true).text('Typesetting...');
-            await window.api.post('/api/v1/stories/', payload);
-            $(this).prop('disabled', false).text('Dispatch Story');
-            $('#modal-create-story').removeClass('show');
-            loadStories();
+            $(this).prop('disabled', true).text('Publishing...');
+            try {
+                await window.api.post('/api/v1/stories/', formData);
+                $('#modal-create-story').removeClass('show');
+                loadStories();
+            } catch (err) {
+                alert('Failed to publish story: ' + (err.message || err));
+            } finally {
+                $(this).prop('disabled', false).text('Publish Dispatch');
+            }
         });
     }
 
     // -------------------------------------------------------------------------
-    // 6. Bespoke Component 1: "Seal" Wax-Seal Indicator & Customs Fingerprint
+    // 7. E2EE Wax Seal & Safety Number Fingerprint (Web Crypto)
     // -------------------------------------------------------------------------
     function initSealAndE2EE() {
-        // Chat Header Seal click
         $('#header-seal-indicator').on('click', function () {
             openCustomsFingerprintModal();
         });
 
-        // E2EE Dismissible Banner
         $('#btn-dismiss-e2ee-banner').on('click', function () {
             $('#postal-e2ee-banner').slideUp(140);
         });
 
-        // Copy Safety Number
         $('#btn-copy-safety-number').on('click', function () {
             const text = $('#customs-safety-number-raw').text();
             navigator.clipboard.writeText(text).then(() => {
@@ -724,7 +757,6 @@
             });
         });
 
-        // Mark as Verified
         $('#btn-mark-verified').on('click', async function () {
             const username = window.currentRecipient;
             if (!username) return;
@@ -740,7 +772,6 @@
                 .toggleClass('verified', nextState);
         });
 
-        // Key Backup Modal triggers
         $('#btn-e2ee-backup').on('click', function () {
             $('#modal-key-backup').addClass('show');
         });
@@ -755,7 +786,7 @@
             try {
                 $(this).prop('disabled', true).text('Sealing...');
                 await window.E2EE.backupKeys(pass1);
-                alert('Letterpress key bundle exported and downloaded.');
+                alert('Cryptographic key bundle exported and downloaded.');
                 $('#modal-key-backup').removeClass('show');
             } catch (err) {
                 alert('Backup error: ' + err.message);
@@ -764,7 +795,6 @@
             }
         });
 
-        // Key Restore Modal triggers
         $('#btn-e2ee-restore').on('click', function () {
             $('#modal-key-restore').addClass('show');
         });
@@ -780,7 +810,7 @@
             reader.onload = async function (e) {
                 try {
                     await window.E2EE.restoreKeys(e.target.result, pass);
-                    alert('Cryptographic key ring successfully restored.');
+                    alert('Cryptographic keyring successfully restored.');
                     $('#modal-key-restore').removeClass('show');
                 } catch (err) {
                     alert('Restore failure: ' + err.message);
@@ -797,23 +827,25 @@
         $('#modal-customs-fingerprint').addClass('show');
         $('#customs-partner-name').text(username);
 
-        const keyData = await window.E2EE.getPublicKey(username);
-        const blocks = keyData.safety_number_blocks || keyData.fingerprint.split(' ');
+        try {
+            const blocks = await window.E2EE.computeSafetyNumber(username);
+            const grid = $('#customs-blocks-grid');
+            grid.html(blocks.map(b => `<div class="safety-block-cell">${b}</div>`).join(''));
+            $('#customs-safety-number-raw').text(blocks.join(' '));
 
-        const grid = $('#customs-blocks-grid');
-        grid.html(blocks.map(b => `<div class="safety-block-cell">${b}</div>`).join(''));
-        $('#customs-safety-number-raw').text(blocks.join(' '));
-
-        const isVerified = keyData.is_verified;
-        $('#customs-status-stamp').text(isVerified ? 'VERIFIED' : 'UNVERIFIED')
-            .toggleClass('verified', isVerified);
-        $('#btn-mark-verified').text(isVerified ? 'UNVERIFY SAFETY NUMBER' : 'MARK AS VERIFIED');
+            const isVerified = window.E2EE.isVerified(username);
+            $('#customs-status-stamp').text(isVerified ? 'VERIFIED' : 'UNVERIFIED')
+                .toggleClass('verified', isVerified);
+            $('#btn-mark-verified').text(isVerified ? 'UNVERIFY SAFETY NUMBER' : 'MARK AS VERIFIED');
+        } catch (err) {
+            $('#customs-blocks-grid').html('<p class="text-danger" style="grid-column: 1/-1;">Recipient has not published an encryption key yet.</p>');
+        }
     }
 
     function updateSealDisplay(username, isVerified) {
         const seal = $('#header-seal-indicator');
         seal.removeClass('stamp-anim');
-        void seal[0].offsetWidth; // force reflow for animation
+        void seal[0].offsetWidth;
         seal.addClass('stamp-anim');
 
         if (isVerified) {
@@ -826,18 +858,22 @@
     }
 
     // -------------------------------------------------------------------------
-    // 7. Profile Management (Avatar square crop with canvas)
+    // 8. Profile Modals (Real DB)
     // -------------------------------------------------------------------------
     function initProfileModals() {
         $('#btn-open-my-profile').on('click', async function () {
             $('#modal-profile-edit').addClass('show');
-            const prof = await window.api.get('/api/v1/accounts/profile/');
-            $('#profile-edit-name').val(prof.display_name);
-            $('#profile-edit-bio').val(prof.bio);
-            $('#profile-edit-status').val(prof.status || 'Available');
-            $('#profile-edit-custom-status').val(prof.custom_status || '');
-            if (prof.avatar_url) {
-                $('#profile-crop-preview').attr('src', prof.avatar_url).show();
+            try {
+                const prof = await window.api.get('/api/v1/accounts/profile/');
+                $('#profile-edit-name').val(prof.display_name || '');
+                $('#profile-edit-bio').val(prof.bio || '');
+                $('#profile-edit-status').val(prof.status || 'Available');
+                $('#profile-edit-custom-status').val(prof.custom_status || '');
+                if (prof.avatar_url) {
+                    $('#profile-crop-preview').attr('src', prof.avatar_url).show();
+                }
+            } catch (err) {
+                console.error('Failed to load own profile:', err);
             }
         });
 
@@ -854,7 +890,6 @@
                     canvas.width = 160;
                     canvas.height = 160;
                     const ctx = canvas.getContext('2d');
-                    // Center square crop
                     const sx = (img.width - size) / 2;
                     const sy = (img.height - size) / 2;
                     ctx.drawImage(img, sx, sy, size, size, 0, 0, 160, 160);
@@ -866,42 +901,56 @@
             reader.readAsDataURL(file);
         });
 
-        // Save Profile
         $('#btn-save-profile').on('click', async function () {
-            const payload = {
-                display_name: $('#profile-edit-name').val(),
-                bio: $('#profile-edit-bio').val(),
-                status: $('#profile-edit-status').val(),
-                custom_status: $('#profile-edit-custom-status').val(),
-                avatar_url: $('#profile-crop-preview').attr('src') || ''
-            };
+            const formData = new FormData();
+            formData.append('display_name', $('#profile-edit-name').val());
+            formData.append('bio', $('#profile-edit-bio').val());
+            formData.append('status', $('#profile-edit-status').val());
+            formData.append('custom_status', $('#profile-edit-custom-status').val());
+
+            const fileInput = document.getElementById('avatar-file-input');
+            if (fileInput.files[0]) {
+                formData.append('avatar', fileInput.files[0]);
+            }
+
             $(this).prop('disabled', true).text('Saving...');
-            await window.api.patch('/api/v1/accounts/profile/', payload);
-            $(this).prop('disabled', false).text('Save Profile');
-            $('#modal-profile-edit').removeClass('show');
-        });
-    }
-
-    function showOtherUserProfile(friend) {
-        $('#modal-profile-view').addClass('show');
-        $('#view-profile-name').text(friend.display_name || friend.username);
-        $('#view-profile-username').text('@' + friend.username);
-        $('#view-profile-bio').text(friend.bio || 'Active letter correspondent.');
-        $('#view-profile-status').text(friend.status || 'Available');
-        $('#view-profile-last-seen').text(friend.last_seen || 'Recently');
-        $('#view-profile-fingerprint').text(friend.fingerprint || 'Not generated');
-
-        $('#btn-unfriend-confirm').off('click').on('click', async function () {
-            if (confirm(`Remove ${friend.display_name || friend.username} from your contacts?`)) {
-                await window.api.delete(`/api/v1/accounts/friends/${friend.username}/`);
-                $('#modal-profile-view').removeClass('show');
-                loadFriends();
+            try {
+                await window.api.patch('/api/v1/accounts/profile/', formData);
+                $('#modal-profile-edit').removeClass('show');
+            } catch (e) {
+                alert('Failed to save profile: ' + (e.message || e));
+            } finally {
+                $(this).prop('disabled', false).text('Save Profile');
             }
         });
     }
 
+    async function showOtherUserProfile(username) {
+        $('#modal-profile-view').addClass('show');
+        try {
+            const prof = await window.api.get(`/api/v1/accounts/profile/${encodeURIComponent(username)}/`);
+            $('#view-profile-name').text(prof.display_name || prof.username);
+            $('#view-profile-username').text('@' + prof.username);
+            $('#view-profile-bio').text(prof.bio || 'Active letter correspondent.');
+            $('#view-profile-status').text(prof.status || 'Available');
+            $('#view-profile-last-seen').text(prof.last_seen ? new Date(prof.last_seen).toLocaleString() : 'Recently');
+            $('#view-profile-fingerprint').text(window.E2EE.isVerified(username) ? 'VERIFIED CUSTOMS SEAL' : 'UNVERIFIED SEAL');
+
+            $('#btn-unfriend-confirm').off('click').on('click', async function () {
+                if (confirm(`Remove ${prof.display_name || prof.username} from your contacts?`)) {
+                    await window.api.delete(`/api/v1/accounts/friends/${username}/`);
+                    $('#modal-profile-view').removeClass('show');
+                    loadFriends();
+                    if (typeof window.loadConversations === 'function') window.loadConversations();
+                }
+            });
+        } catch (e) {
+            alert('Failed to load correspondent profile.');
+        }
+    }
+
     // -------------------------------------------------------------------------
-    // 8. Settings & Push Notifications
+    // 9. Push Settings
     // -------------------------------------------------------------------------
     function initSettings() {
         $('#push-notification-toggle').on('change', async function () {
@@ -918,7 +967,21 @@
                 const permission = await Notification.requestPermission();
                 if (permission === 'granted') {
                     statusLabel.text('Granted & Active').css('color', 'var(--postal)');
-                    await window.api.post('/api/v1/platform/push/', { enabled: true, permission: 'granted' });
+                    try {
+                        const reg = await navigator.serviceWorker.ready;
+                        // Subscribe with push manager if available
+                        const sub = await reg.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: window.VAPID_PUBLIC_KEY || undefined
+                        });
+                        await window.api.post('/api/v1/platform/push/', {
+                            enabled: true,
+                            subscription: sub.toJSON()
+                        });
+                    } catch (e) {
+                        // Fallback: register preference
+                        await window.api.post('/api/v1/platform/push/', { enabled: true });
+                    }
                 } else {
                     statusLabel.text('Denied by user').css('color', 'var(--vermilion)');
                     $(this).prop('checked', false);
@@ -931,20 +994,18 @@
     }
 
     // -------------------------------------------------------------------------
-    // 9. Bespoke Component 3: Broadsheet Staff Dashboard
+    // 10. Broadsheet Staff Analytics (Real DB)
     // -------------------------------------------------------------------------
     async function loadBroadsheetData(period = '30d') {
         try {
-            const data = await window.api.get('/api/v1/dashboard/', { period: period });
+            const data = await window.api.get('/api/v1/platform/dashboard/', { period: period });
             $('#broadsheet-dateline').text(data.date_line);
 
-            // KPIs
             $('#kpi-total-users').text(data.kpis.total_registered_users.toLocaleString());
             $('#kpi-active-websockets').text(data.kpis.active_websockets_count);
             $('#kpi-acceptance-rate').text(data.kpis.friend_request_acceptance_rate + '%');
             $('#kpi-verification-rate').text(data.kpis.encryption_verification_rate + '%');
 
-            // Render Signups Line Chart
             if (App.charts.signups) App.charts.signups.destroy();
             App.charts.signups = new window.Chart(document.getElementById('chart-signups-canvas'), {
                 type: 'line',
@@ -959,7 +1020,6 @@
                 }
             });
 
-            // Render Stories Bar Chart
             if (App.charts.stories) App.charts.stories.destroy();
             App.charts.stories = new window.Chart(document.getElementById('chart-stories-canvas'), {
                 type: 'bar',
@@ -973,7 +1033,6 @@
                 }
             });
 
-            // Render Messages Doughnut
             if (App.charts.messages) App.charts.messages.destroy();
             App.charts.messages = new window.Chart(document.getElementById('chart-messages-canvas'), {
                 type: 'doughnut',
@@ -986,29 +1045,30 @@
                 }
             });
 
-            // Letterpress Heatmap
             renderHeatmap(data.hourly_heatmap);
 
-            // Top Active Users Table
             let tableHtml = '';
-            data.top_active_users.forEach((u, i) => {
-                tableHtml += `
-                    <tr>
-                        <td class="mono-meta">#0${i + 1}</td>
-                        <td><strong>${u.display_name || u.username}</strong></td>
-                        <td class="mono-meta">${u.letters_sent}</td>
-                        <td class="mono-meta">${u.stories_published}</td>
-                        <td class="mono-meta">${u.last_active}</td>
-                    </tr>
-                `;
-            });
+            if (!data.top_active_users || data.top_active_users.length === 0) {
+                tableHtml = '<tr><td colspan="5" class="mono-meta" style="text-align: center; padding: 18px;">No activity recorded in this range.</td></tr>';
+            } else {
+                data.top_active_users.forEach((u, i) => {
+                    tableHtml += `
+                        <tr>
+                            <td class="mono-meta">#0${i + 1}</td>
+                            <td><strong>${u.display_name || u.username}</strong></td>
+                            <td class="mono-meta">${u.letters_sent}</td>
+                            <td class="mono-meta">${u.stories_published}</td>
+                            <td class="mono-meta">${u.last_active}</td>
+                        </tr>
+                    `;
+                });
+            }
             $('#broadsheet-top-users-body').html(tableHtml);
 
-            // Export CSV Trigger
             $('#btn-export-broadsheet-csv').off('click').on('click', () => exportBroadsheetCSV(data));
 
         } catch (err) {
-            console.error('Error loading broadsheet dashboard:', err);
+            console.warn('Broadsheet dashboard access restricted or unavailable:', err);
         }
     }
 
@@ -1016,18 +1076,16 @@
         const grid = $('#letterpress-heatmap-grid');
         grid.empty();
 
-        // 24 Hour Column Headers
         grid.append('<div class="mono-meta" style="font-size: 9px;">DAY</div>');
         for (let h = 0; h < 24; h++) {
             grid.append(`<div class="mono-meta" style="font-size: 9px; text-align: center;">${h}</div>`);
         }
 
-        // Days
         heatmapData.forEach(row => {
             grid.append(`<div class="mono-meta" style="font-size: 10px; align-self: center;">${row.day}</div>`);
             row.hours.forEach((count, hour) => {
-                let opacity = Math.min(1, Math.max(0.08, count / 115));
-                let bg = `rgba(47, 74, 58, ${opacity})`;
+                let opacity = count > 0 ? Math.min(1, Math.max(0.12, count / 50)) : 0;
+                let bg = count > 0 ? `rgba(47, 74, 58, ${opacity})` : 'transparent';
                 grid.append(`
                     <div class="heatmap-cell" style="background-color: ${bg};" title="${row.day} ${hour}:00 — ${count} letters"></div>
                 `);
@@ -1059,106 +1117,26 @@
     }
 
     // -------------------------------------------------------------------------
-    // 10. Existing Chat Integration & Enhanced Envelope Drawing
+    // 11. Real Chat Integration & Envelope Drawing (NO FAKE DATA)
     // -------------------------------------------------------------------------
     function hookExistingChat() {
-        // Enhance loadRecentMessages to show editorial correspondence and undecryptable stub on empty history
-        const originalLoadRecentMessages = window.loadRecentMessages;
-        window.loadRecentMessages = function (recipient) {
-            if (typeof hideError === 'function') hideError();
-            $.getJSON(`/api/v1/message/?target=${encodeURIComponent(recipient)}`, function (data) {
-                const results = data.results || data;
-                const msgList = $('#messages');
-                msgList.empty();
-
-                if (!results || results.length === 0) {
-                    // Seed sample correspondence including an undecryptable stub
-                    const sampleMessages = [
-                        {
-                            id: 901,
-                            user: recipient,
-                            recipient: window.currentUser,
-                            body: "Greetings. I have dispatched the proofs for the latest edition of the circular.",
-                            timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
-                        },
-                        {
-                            id: 902,
-                            user: window.currentUser,
-                            recipient: recipient,
-                            body: "Received in good order. The typesetting on the title piece is especially sharp.",
-                            timestamp: new Date(Date.now() - 3600000).toISOString()
-                        },
-                        {
-                            id: 903,
-                            user: recipient,
-                            recipient: window.currentUser,
-                            body: "Cannot decrypt (key missing): [Sealed with previous ephemeral key pair]",
-                            timestamp: new Date(Date.now() - 1800000).toISOString()
-                        },
-                        {
-                            id: 904,
-                            user: recipient,
-                            recipient: window.currentUser,
-                            body: "Apologies, re-transmitting with our verified safety number: shall we review the galley proofs tomorrow at the press?",
-                            timestamp: new Date(Date.now() - 600000).toISOString()
-                        }
-                    ];
-                    sampleMessages.forEach(m => window.drawMessage(m));
-                    if (typeof window.scrollToBottom === 'function') window.scrollToBottom();
-                    return;
-                }
-
-                for (let i = results.length - 1; i >= 0; i--) {
-                    window.drawMessage(results[i]);
-                }
-                if (typeof window.scrollToBottom === 'function') window.scrollToBottom();
-            }).fail(function () {
-                // If API fails (e.g. offline/mock), render sample messages
-                const msgList = $('#messages');
-                msgList.empty();
-                const fallbackMessages = [
-                    {
-                        id: 911,
-                        user: recipient,
-                        recipient: window.currentUser,
-                        body: "A letter always seemed to me like immortality, for is it not the mind alone?",
-                        timestamp: new Date(Date.now() - 7200000).toISOString()
-                    },
-                    {
-                        id: 912,
-                        user: window.currentUser,
-                        recipient: recipient,
-                        body: "Indeed. The ink carries thought across silence.",
-                        timestamp: new Date(Date.now() - 3600000).toISOString()
-                    },
-                    {
-                        id: 913,
-                        user: recipient,
-                        recipient: window.currentUser,
-                        body: "Cannot decrypt (key missing): [Sealed with older ephemeral session key]",
-                        timestamp: new Date(Date.now() - 1800000).toISOString()
-                    }
-                ];
-                fallbackMessages.forEach(m => window.drawMessage(m));
-                if (typeof window.scrollToBottom === 'function') window.scrollToBottom();
-            });
-        };
-        const originalLoadConversations = window.loadConversations;
+        // Intercept loadConversations to render real database conversations
         window.loadConversations = function () {
             $.getJSON('/api/v1/conversation/', function (data) {
                 const convList = $('#conversation-list');
                 convList.empty();
 
-                // If server returns empty list (e.g. single user in local DB), use mock correspondents
-                const items = (data && data.length > 0) ? data : [
-                    { username: 'beatrice_webb', last_message: 'The archives at LSE have been indexed.' },
-                    { username: 'virginia_woolf', last_message: 'I have finished setting the type for the essay.' },
-                    { username: 'george_orwell', last_message: 'The typewriter ribbon has arrived.' },
-                    { username: 'james_baldwin', last_message: 'Exchanging notes from Saint-Paul.' }
-                ];
+                if (!data || data.length === 0) {
+                    convList.html(`
+                        <div class="editorial-empty-state">
+                            <p class="mono-meta">No conversations yet.</p>
+                        </div>
+                    `);
+                    return;
+                }
 
-                for (let i = 0; i < items.length; i++) {
-                    const conv = items[i];
+                for (let i = 0; i < data.length; i++) {
+                    const conv = data[i];
                     const username = conv.username;
                     const lastMsg = conv.last_message ? escapeHtml(conv.last_message) : 'No dispatches yet';
                     const isActive = (username === window.currentRecipient) ? ' active' : '';
@@ -1171,7 +1149,7 @@
                             <div class="user-avatar" style="margin-right: 12px;">${initials}</div>
                             <div style="flex: 1; min-width: 0;">
                                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                                    <strong class="name-heading" style="font-size: 15px;">${escapeHtml(username.replace(/_/g, ' '))}</strong>
+                                    <strong class="name-heading" style="font-size: 15px;">${escapeHtml(username)}</strong>
                                 </div>
                                 <div class="last-message-preview" style="font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;">
                                     ${lastMsg}
@@ -1184,49 +1162,76 @@
 
                 $('.conversation-item').click(function () {
                     const targetUsername = $(this).data('username');
-                    if (targetUsername) {
-                        window.selectConversation(targetUsername);
-                    }
-                });
-            }).fail(function () {
-                // Mock fallback on 401 or offline
-                const convList = $('#conversation-list');
-                convList.empty();
-                const mockItems = [
-                    { username: 'beatrice_webb', last_message: 'The archives at LSE have been indexed.' },
-                    { username: 'virginia_woolf', last_message: 'I have finished setting the type for the essay.' },
-                    { username: 'george_orwell', last_message: 'The typewriter ribbon has arrived.' },
-                    { username: 'james_baldwin', last_message: 'Exchanging notes from Saint-Paul.' }
-                ];
-                mockItems.forEach(conv => {
-                    const unreadCount = App.unreadData.conversations[conv.username] || 0;
-                    const badge = unreadCount > 0 ? `<span class="postmark-badge">${unreadCount}</span>` : '';
-                    convList.append(`
-                        <a href="javascript:void(0);" class="conversation-item" data-username="${conv.username}">
-                            <div class="user-avatar" style="margin-right: 12px;">${conv.username.substring(0, 2).toUpperCase()}</div>
-                            <div style="flex: 1; min-width: 0;">
-                                <strong class="name-heading" style="font-size: 15px;">${conv.username.replace(/_/g, ' ')}</strong>
-                                <div class="last-message-preview" style="font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${conv.last_message}</div>
-                            </div>
-                            ${badge}
-                        </a>
-                    `);
-                });
-                $('.conversation-item').click(function () {
-                    const targetUsername = $(this).data('username');
                     if (targetUsername) window.selectConversation(targetUsername);
                 });
+            }).fail(function () {
+                $('#conversation-list').html('<div class="editorial-empty-state"><p class="mono-meta">No conversations found.</p></div>');
             });
         };
-        const originalDrawMessage = window.drawMessage;
-        window.drawMessage = function (message) {
+
+        // Intercept loadRecentMessages to fetch real database messages
+        window.loadRecentMessages = function (recipient) {
+            if (typeof hideError === 'function') hideError();
+            $.getJSON(`/api/v1/message/?target=${encodeURIComponent(recipient)}`, function (data) {
+                const results = data.results || data;
+                const msgList = $('#messages');
+                msgList.empty();
+
+                if (!results || results.length === 0) {
+                    msgList.html(`
+                        <li class="editorial-empty-state" id="no-messages" style="margin: auto;">
+                            <svg class="editorial-empty-glyph"><use href="#icon-envelope"></use></svg>
+                            <div class="editorial-empty-text">No letters yet</div>
+                            <p class="mono-meta">Send a letter to begin correspondence.</p>
+                        </li>
+                    `);
+                    return;
+                }
+
+                // Render in chronological order
+                for (let i = results.length - 1; i >= 0; i--) {
+                    window.drawMessage(results[i]);
+                }
+                if (typeof window.scrollToBottom === 'function') window.scrollToBottom();
+            }).fail(function (xhr) {
+                const msgList = $('#messages');
+                msgList.empty();
+                if (xhr.status === 403) {
+                    msgList.html(`
+                        <li class="editorial-empty-state" style="margin: auto;">
+                            <p class="text-danger">You can only exchange messages with accepted friends.</p>
+                        </li>
+                    `);
+                } else {
+                    msgList.html(`
+                        <li class="editorial-empty-state" style="margin: auto;">
+                            <p class="text-danger">Failed to load message history.</p>
+                        </li>
+                    `);
+                }
+            });
+        };
+
+        // Intercept drawMessage to handle decryption and envelope bubbles
+        window.drawMessage = async function (message) {
             if ($(`#msg-${message.id}`).length > 0) return;
 
             const isSent = (message.user === window.currentUser);
             const positionClass = isSent ? 'sent' : 'received';
-            const isUndecryptable = message.body && (message.body.includes('Cannot decrypt') || message.body.includes('[Undecryptable]'));
-            const undecryptableClass = isUndecryptable ? 'undecryptable' : '';
+            let displayText = message.body || '';
+            let isUndecryptable = false;
 
+            if (message.is_encrypted) {
+                const peer = isSent ? message.recipient : message.user;
+                try {
+                    displayText = await window.E2EE.decrypt(peer, message.ciphertext, message.iv);
+                } catch (e) {
+                    isUndecryptable = true;
+                    displayText = 'Cannot decrypt (key missing)';
+                }
+            }
+
+            const undecryptableClass = isUndecryptable ? 'undecryptable' : '';
             const date = new Date(message.timestamp);
             const timeFormatted = isNaN(date.getTime()) ? 'JUST NOW' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).toUpperCase();
             const senderInitial = (message.user || '?').substring(0, 2).toUpperCase();
@@ -1235,7 +1240,7 @@
                 <li class="message-envelope ${positionClass} ${undecryptableClass}" id="msg-${message.id}">
                     <div class="envelope-body">
                         ${isUndecryptable ? '<div class="mono-meta" style="color: var(--vermilion); margin-bottom: 4px;"><svg class="postal-icon postal-icon-sm" style="stroke: var(--vermilion);"><use href="#icon-alert"></use></svg> CANNOT DECRYPT (KEY MISSING)</div>' : ''}
-                        ${escapeHtml(message.body)}
+                        ${escapeHtml(displayText)}
                         <div class="envelope-meta">
                             <span>${senderInitial} &bull; ${isSent ? 'DISPATCHED' : 'RECEIVED'}</span>
                             <span class="mono-meta">${timeFormatted}</span>
@@ -1248,7 +1253,60 @@
             if (typeof window.scrollToBottom === 'function') window.scrollToBottom();
         };
 
-        // When conversation selected, update header, seal, and mark as read
+        // Intercept sendMessage to automatically encrypt if peer has key
+        window.sendMessage = async function (recipient, body) {
+            if (typeof hideError === 'function') hideError();
+            if (!recipient) return;
+            const text = body ? body.trim() : '';
+            if (!text) return;
+
+            let payload = {
+                recipient: recipient,
+                body: text
+            };
+
+            // Attempt E2EE encryption
+            try {
+                const encData = await window.E2EE.encrypt(recipient, text);
+                payload = {
+                    recipient: recipient,
+                    body: '[Encrypted Dispatch]',
+                    ciphertext: encData.ciphertext,
+                    iv: encData.iv,
+                    key_version: encData.key_version,
+                    is_encrypted: true
+                };
+            } catch (e) {
+                // If peer has no key, send plaintext
+                payload = { recipient: recipient, body: text };
+            }
+
+            $.ajax({
+                url: '/api/v1/message/',
+                type: 'POST',
+                data: JSON.stringify(payload),
+                contentType: 'application/json',
+                headers: {
+                    'X-CSRFToken': (typeof csrfToken !== 'undefined') ? csrfToken : ''
+                },
+                success: function (data) {
+                    $('#no-messages').remove();
+                    $('#no-chat-selected').remove();
+                    window.drawMessage(data);
+                    if (typeof scrollToBottom === 'function') scrollToBottom();
+                    if (typeof updateConversationPreview === 'function') updateConversationPreview(recipient, text);
+                },
+                error: function (xhr) {
+                    let errMsg = 'Failed to dispatch letter.';
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        errMsg = xhr.responseJSON.error;
+                    }
+                    if (typeof showError === 'function') showError(errMsg);
+                }
+            });
+        };
+
+        // Selection hook
         const originalSelectConversation = window.selectConversation;
         window.selectConversation = async function (username) {
             if (typeof originalSelectConversation === 'function') {
@@ -1256,21 +1314,26 @@
             }
 
             $('.postal-app-layout').addClass('mobile-in-chat');
-
-            // Update custom header
             $('#header-recipient-name').text(username);
             $('#header-recipient-avatar').text(username.substring(0, 2).toUpperCase());
 
-            // Check verified status for Seal
             const isVer = window.E2EE.isVerified(username);
             updateSealDisplay(username, !!isVer);
 
-            // Mark as read
-            await window.api.post('/api/v1/platform/unread/mark-read/', { username: username });
-            fetchUnreadCounts();
+            // Atomically mark conversation read
+            try {
+                await window.api.post('/api/v1/platform/unread/mark-read/', { username: username });
+                fetchUnreadCounts();
+            } catch (e) {}
         };
 
-        // Modal backdrop close helpers
+        // Mark read when window is focused
+        $(window).on('focus', function () {
+            if (window.currentRecipient) {
+                window.api.post('/api/v1/platform/unread/mark-read/', { username: window.currentRecipient }).then(fetchUnreadCounts).catch(() => {});
+            }
+        });
+
         $('.postal-modal-backdrop').on('click', function (e) {
             if ($(e.target).hasClass('postal-modal-backdrop') || $(e.target).closest('.btn-close-modal').length) {
                 $(this).removeClass('show');
@@ -1278,16 +1341,10 @@
         });
     }
 
-    function openConversationWith(username) {
-        if (typeof window.selectConversation === 'function') {
-            window.selectConversation(username);
-        }
-    }
-
     // -------------------------------------------------------------------------
-    // Document Ready Initialization
+    // Document Ready
     // -------------------------------------------------------------------------
-    $(document).ready(function () {
+    $(document).ready(async function () {
         initTheme();
         initRailNavigation();
         initSearch();
@@ -1297,22 +1354,18 @@
         initSettings();
         hookExistingChat();
 
-        // Load initial modules
+        // Initialize user E2EE keys
+        if (window.currentUser && window.E2EE) {
+            await window.E2EE.init(window.currentUser);
+        }
+
+        // Initialize personal WS connection
+        initPersonalWebSocket();
+
+        // Load modules
         loadStories();
         fetchUnreadCounts();
 
-        // Listen for Mock WebSocket signals
-        window.api.ws.on('unread.update', function (data) {
-            fetchUnreadCounts();
-        });
-        window.api.ws.on('story.new', function () {
-            loadStories();
-        });
-        window.api.ws.on('friend.request', function () {
-            loadRequests();
-        });
-
-        // Tab click handlers in list column
         $('.postal-tab-btn[data-tab]').on('click', function () {
             switchListTab($(this).data('tab'));
         });

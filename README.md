@@ -28,6 +28,11 @@ A full-stack, person-to-person chat application built using **Python, Django, HT
   - `POST /api/v1/message/` – Send a new message.
 - **Real-Time WebSocket Notifications:** Real-time push notifications over WebSockets when new messages arrive, eliminating continuous polling.
 - **Database-Backed Message Storage:** All messages are persistently stored with sender, recipient, timestamp, and body.
+- **Social Graph & Profiles (`accounts_social`):** Custom user profile with avatar upload/resizing (Pillow), bio, status, last seen, mutual friendship verification, incoming/outgoing request workflows, and friendship-gated messaging.
+- **24-Hour Ephemeral Stories (`stories`):** Dispatches/stories with automatic 24-hour expiration (`expires_at__gt=now()`), image or text+color, viewer tracking, friend-only visibility, and `purge_expired_stories` command.
+- **End-to-End Encryption (`e2ee`):** Web Crypto API ECDH P-256 key exchange, AES-GCM-256 message encryption, PBKDF2 passphrase key backup/restore, safety numbers, and zero-knowledge storage on the server.
+- **Platform Services & Analytics (`platform`):** Atomic unread tracking with `select_for_update()`, Web Push notification support via `pywebpush`, metadata event tracking (`ActivityEvent`), and staff-only "Broadsheet" editorial analytics dashboard (`/dashboard/`).
+- **Editorial Postal Aesthetic:** Bespoke letterpress and postal-correspondence motif with Fraunces / Instrument Sans / JetBrains Mono typography, custom wax-seal encryption indicator, contact sheet story row, and newspaper front-page dashboard.
 
 ---
 
@@ -103,6 +108,24 @@ If you wish to run a multi-process or production-like channel layer with Redis:
 3. Additional environment variables (optional):
    - `REDIS_HOST` (default: `127.0.0.1`)
    - `REDIS_PORT` (default: `6379`)
+
+---
+
+## Management Commands & Background Tasks
+
+- **Purge Expired Stories:**
+  ```bash
+  python manage.py purge_expired_stories
+  ```
+  Deletes stories past their 24-hour expiration window along with associated image files on disk.
+
+- **Environment Configuration:**
+  Copy `.env.example` to `.env` to configure optional Web Push (VAPID) settings:
+  ```env
+  VAPID_PUBLIC_KEY=...
+  VAPID_PRIVATE_KEY=...
+  VAPID_ADMIN_EMAIL=mailto:admin@example.com
+  ```
 
 ---
 

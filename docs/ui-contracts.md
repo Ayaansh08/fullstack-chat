@@ -1,6 +1,6 @@
 # UI Contracts & API Specifications
 
-This document defines the REST endpoints, schemas, WebSocket event envelopes, and client-side E2EE stubs designed for the postal-themed editorial Django Chat Application. When `window.APP_MOCK = true`, the application serves these contracts directly from local fixtures in `static/js/core/mock/*.json`.
+This document defines the REST endpoints, schemas, WebSocket event envelopes, and client-side E2EE specifications implemented in the postal-themed editorial Django Chat Application. All endpoints are fully implemented with real Django models, serializers, and WebSockets across `accounts_social`, `stories`, `e2ee`, `platform`, and `core`. No mock fixtures or dummy data exist; all requests execute against the live database.
 
 ---
 
