@@ -1,34 +1,71 @@
+/* Editorial Letterpress Login Screen */
 body {
-    padding-bottom: 10px;
-    background-color: #eee;
+    background-color: var(--paper) !important;
+    color: var(--ink);
+    padding-bottom: 20px;
 }
 
 .form-signin {
-    max-width: 330px;
-    margin: 0 auto;
-    padding: 30px 15px;
+    max-width: 380px;
+    margin: 40px auto;
+    padding: 32px 28px;
+    background-color: var(--paper-2);
+    border: 2px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    border-radius: 2px;
 }
 
-.form-signin .form-signin-heading,
-.form-signin .checkbox {
-    margin-bottom: 10px;
-}
-
-.form-signin .checkbox {
-    font-weight: normal;
+.form-signin-heading {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 0;
+    margin-bottom: 18px;
+    text-align: center;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 12px;
+    letter-spacing: -0.01em;
 }
 
 .form-signin .form-control {
-    position: relative;
-    height: auto;
-    -webkit-box-sizing: border-box;
-    -moz-box-sizing: border-box;
-    box-sizing: border-box;
-    padding: 10px;
-    font-size: 16px;
+    background-color: var(--paper);
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    box-shadow: 2px 2px 0 var(--rule);
+    border-radius: 2px;
+    margin-bottom: 12px;
+    outline: none;
 }
 
 .form-signin .form-control:focus {
-    z-index: 2;
+    border-color: var(--postal);
+    box-shadow: 2px 2px 0 var(--ink);
 }
 
+.form-signin .btn-primary {
+    background-color: var(--postal) !important;
+    border: 1.5px solid var(--ink) !important;
+    color: #F3EBDD !important;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 12px;
+    box-shadow: 3px 3px 0 var(--ink);
+    border-radius: 2px;
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.form-signin .btn-primary:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+}
+
+.form-signin .btn-primary:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--ink);
+}

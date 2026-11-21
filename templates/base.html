@@ -4,24 +4,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="Django Chat Application">
-    <title>{% block title %}Welcome{% endblock %} | Django Chat Application</title>
+    <meta name="description" content="Django Chat Application — Postal Correspondence">
+    <title>{% block title %}Welcome{% endblock %} | Letters & Dispatch</title>
+
+    <!-- Typography: Google Fonts with offline fallback stacks in CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600..700;1,9..144,600..700&family=Instrument+Sans:ital,wght@0,400..600;1,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
     <script src="{% static 'js/jquery.min.js' %}"></script>
     <script src="{% static 'js/bootstrap.min.js' %}"></script>
     <link rel="stylesheet" href="{% static 'css/style.css' %}"/>
     <link rel="stylesheet" href="{% static 'css/font-awesome.min.css' %}"/>
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}"/>
+
+    <!-- Standalone Postal Chart Engine & API Layer -->
+    <script src="{% static 'js/chart.min.js' %}"></script>
+    <script src="{% static 'js/core/api.js' %}"></script>
 
     {% block head %}
     {% endblock %}
 </head>
 <body>
 
+{% include 'icons.html' %}
 {% include 'header.html' %}
 
 {% block main %}
 {% endblock %}
 
+<script src="{% static 'js/chat_editorial.js' %}"></script>
 </body>
 </html>

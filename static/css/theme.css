@@ -1,0 +1,1236 @@
+/**
+ * Postal Correspondence Design System
+ * Inspired by independent letterpress print, vintage airmail, and film contact sheets.
+ */
+
+/* --------------------------------------------------
+ * Color Tokens & Themes
+ * -------------------------------------------------- */
+:root,
+[data-theme="light"] {
+    --paper: #F3EBDD;
+    --paper-2: #E8DDC8;
+    --rule: #CFC2A8;
+    --ink: #1F1B16;
+    --ink-soft: #6F6552;
+    --postal: #2F4A3A;
+    --postal-light: #416751;
+    --vermilion: #D9421C;
+    --shadow-hard: 3px 3px 0 var(--ink);
+    --shadow-soft: 2px 2px 0 var(--rule);
+    --grain-opacity: 0.04;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --paper: #17140F;
+        --paper-2: #221E17;
+        --rule: #3A3326;
+        --ink: #EFE6D4;
+        --ink-soft: #A69B84;
+        --postal: #6FA383;
+        --postal-light: #89BE9D;
+        --vermilion: #F0643C;
+        --shadow-hard: 3px 3px 0 #0D0B08;
+        --shadow-soft: 2px 2px 0 var(--rule);
+        --grain-opacity: 0.06;
+    }
+}
+
+[data-theme="dark"] {
+    --paper: #17140F;
+    --paper-2: #221E17;
+    --rule: #3A3326;
+    --ink: #EFE6D4;
+    --ink-soft: #A69B84;
+    --postal: #6FA383;
+    --postal-light: #89BE9D;
+    --vermilion: #F0643C;
+    --shadow-hard: 3px 3px 0 #0D0B08;
+    --shadow-soft: 2px 2px 0 var(--rule);
+    --grain-opacity: 0.06;
+}
+
+/* --------------------------------------------------
+ * Typography
+ * -------------------------------------------------- */
+body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Paper Grain Texture (Inline SVG Turbulence) */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 99999;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
+    font-family: 'Fraunces', 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.015em;
+}
+
+.mono-meta, .metadata, .timestamp, .safety-block, .counter-mono {
+    font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+}
+
+.name-heading {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+}
+
+/* Scale System */
+.text-scale-12 { font-size: 12px; }
+.text-scale-14 { font-size: 14px; }
+.text-scale-16 { font-size: 16px; }
+.text-scale-20 { font-size: 20px; }
+.text-scale-28 { font-size: 28px; }
+.text-scale-44 { font-size: 44px; }
+
+/* --------------------------------------------------
+ * Postal Icons
+ * -------------------------------------------------- */
+.postal-icon {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.5;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    flex-shrink: 0;
+}
+.postal-icon-sm { width: 16px; height: 16px; }
+.postal-icon-lg { width: 24px; height: 24px; }
+
+/* --------------------------------------------------
+ * Corner & Border Policy
+ * -------------------------------------------------- */
+*, *::before, *::after {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+}
+
+.radius-2,
+.postal-btn,
+.postal-input,
+.postal-card,
+.postal-modal,
+.conversation-item,
+.story-thumb-frame,
+.user-avatar,
+.avatar {
+    border-radius: 2px !important;
+}
+
+.border-ink { border: 1.5px solid var(--ink) !important; }
+.border-rule { border: 1px solid var(--rule) !important; }
+.border-b-rule { border-bottom: 1px solid var(--rule); }
+.border-r-rule { border-right: 1px solid var(--rule); }
+
+/* --------------------------------------------------
+ * Layout: Asymmetric Desktop Grid & Mobile Navigation
+ * -------------------------------------------------- */
+/* Navbar Editorial Print Override */
+.navbar-static-top,
+.navbar {
+    background-color: var(--paper-2) !important;
+    border-bottom: 1.5px solid var(--ink) !important;
+    border-radius: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 50px;
+}
+.navbar-inverse {
+    background-color: var(--paper-2) !important;
+    border-color: var(--ink) !important;
+}
+.navbar-inverse .navbar-brand {
+    color: var(--ink) !important;
+    font-family: 'Fraunces', Georgia, serif !important;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+}
+.navbar-inverse .navbar-nav > li > a {
+    color: var(--ink) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.navbar-inverse .navbar-nav > li > a:hover {
+    background-color: var(--paper) !important;
+    color: var(--postal) !important;
+}
+.navbar-inverse .navbar-toggle {
+    border-color: var(--ink) !important;
+    background-color: var(--paper) !important;
+}
+.navbar-inverse .navbar-toggle .icon-bar {
+    background-color: var(--ink) !important;
+}
+
+.postal-app-layout {
+    display: grid;
+    grid-template-columns: 72px 340px 1fr auto;
+    height: calc(100vh - 51px);
+    max-height: calc(100vh - 51px);
+    overflow: hidden;
+    background-color: var(--paper);
+}
+
+/* 72px Rail Column */
+.postal-rail {
+    width: 72px;
+    background-color: var(--paper-2);
+    border-right: 1.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    user-select: none;
+    z-index: 20;
+}
+
+.rail-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--postal);
+}
+.rail-brand:hover { text-decoration: none; color: var(--postal); }
+
+.rail-post-stamp {
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--ink);
+    background-color: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 2px 2px 0 var(--ink);
+    position: relative;
+}
+
+.rail-nav-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.rail-btn {
+    width: 52px;
+    height: 52px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.rail-btn:hover {
+    background-color: var(--paper);
+    border: 1px solid var(--rule);
+    color: var(--ink);
+}
+
+.rail-btn.active {
+    background-color: var(--postal);
+    color: var(--paper);
+    border: 1.5px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+.rail-btn-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 3px;
+    line-height: 1;
+}
+
+.rail-rotated-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    font-family: 'Fraunces', serif;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 8px 0;
+    opacity: 0.7;
+}
+
+/* 340px List Column */
+.postal-list-col {
+    width: 340px;
+    background-color: var(--paper);
+    border-right: 1.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+    z-index: 10;
+}
+
+.postal-col-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule);
+    background-color: var(--paper-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Fluid Chat Column */
+.postal-chat-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background-color: var(--paper);
+    overflow: hidden;
+    position: relative;
+}
+
+/* 320px Info / Customs Drawer */
+.postal-drawer-col {
+    width: 320px;
+    background-color: var(--paper-2);
+    border-left: 1.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+    transition: transform 160ms ease-out, width 160ms ease-out;
+}
+.postal-drawer-col.closed {
+    width: 0;
+    overflow: hidden;
+    border-left: none;
+    transform: translateX(100%);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .postal-app-layout {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 51px);
+    }
+    .postal-rail {
+        display: none;
+    }
+    .postal-list-col {
+        width: 100%;
+        flex: 1;
+        display: flex;
+    }
+    .postal-chat-col {
+        width: 100%;
+        flex: 1;
+        display: none;
+    }
+    .postal-app-layout.mobile-in-chat .postal-list-col {
+        display: none;
+    }
+    .postal-app-layout.mobile-in-chat .postal-chat-col {
+        display: flex;
+    }
+    .postal-drawer-col {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: 85vw;
+        max-width: 320px;
+        z-index: 1000;
+        box-shadow: -4px 0 0 var(--ink);
+    }
+    .postal-mobile-bottom-bar {
+        display: flex;
+        height: 56px;
+        background-color: var(--paper-2);
+        border-top: 1.5px solid var(--ink);
+        align-items: center;
+        justify-content: space-around;
+        z-index: 99;
+    }
+}
+@media (min-width: 769px) {
+    .postal-mobile-bottom-bar { display: none !important; }
+    .postal-mobile-back-btn { display: none !important; }
+}
+
+/* --------------------------------------------------
+ * Stories: Contact Sheet Film Row & Viewer
+ * -------------------------------------------------- */
+.postal-stories-strip {
+    padding: 12px 14px;
+    background-color: var(--paper-2);
+    border-bottom: 1.5px solid var(--ink);
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+.postal-stories-strip::-webkit-scrollbar { height: 4px; }
+.postal-stories-strip::-webkit-scrollbar-thumb { background: var(--rule); }
+
+.story-thumb-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    flex-shrink: 0;
+    width: 66px;
+}
+
+/* 3:4 Film Frame with Perforations */
+.story-thumb-frame {
+    width: 64px;
+    height: 85px;
+    background-color: var(--paper);
+    border: 1.5px solid var(--rule);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 2px 2px 0 var(--rule);
+    transition: transform 140ms ease-out, border-color 140ms ease-out;
+}
+.story-thumb-card:hover .story-thumb-frame {
+    transform: translateY(-2px);
+    box-shadow: 2px 3px 0 var(--ink);
+}
+
+/* Film Perforations on Sides */
+.story-thumb-frame::before,
+.story-thumb-frame::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 5px;
+    height: 100%;
+    background-image: repeating-linear-gradient(to bottom, var(--paper-2) 0, var(--paper-2) 4px, transparent 4px, transparent 10px);
+    z-index: 3;
+    pointer-events: none;
+    border-right: 1px solid var(--rule);
+}
+.story-thumb-frame::before { left: 0; }
+.story-thumb-frame::after { right: 0; border-right: none; border-left: 1px solid var(--rule); }
+
+/* Unseen story: 2px vermilion border */
+.story-thumb-card.unseen .story-thumb-frame {
+    border: 2px solid var(--vermilion) !important;
+}
+.story-thumb-card.seen .story-thumb-frame {
+    border: 1.5px solid var(--rule);
+}
+.story-thumb-card.is-self .story-thumb-frame {
+    border: 1.5px dashed var(--postal);
+}
+
+.story-thumb-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--paper-2);
+    font-family: 'Fraunces', serif;
+    font-size: 11px;
+    text-align: center;
+    padding: 4px 6px;
+    color: var(--ink);
+    overflow: hidden;
+}
+
+.story-user-label {
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 5px;
+    color: var(--ink);
+    max-width: 64px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+/* Fullscreen Film Story Viewer */
+.postal-story-viewer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(23, 20, 15, 0.94);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out;
+}
+.postal-story-viewer.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.story-viewer-stage {
+    width: 100%;
+    max-width: 420px;
+    height: 90vh;
+    max-height: 720px;
+    background-color: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* Segmented Ink-Tick Progress Bar */
+.story-progress-strip {
+    display: flex;
+    gap: 4px;
+    padding: 8px 10px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    background: linear-gradient(to bottom, rgba(23, 20, 15, 0.35), transparent);
+}
+
+.story-tick-segment {
+    flex: 1;
+    height: 4px;
+    background-color: rgba(243, 235, 221, 0.35);
+    position: relative;
+    overflow: hidden;
+}
+
+.story-tick-fill {
+    width: 0%;
+    height: 100%;
+    background-color: var(--vermilion);
+    transition: width 0s linear;
+}
+.story-tick-segment.completed .story-tick-fill {
+    width: 100% !important;
+}
+
+.story-viewer-header {
+    position: absolute;
+    top: 18px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    color: var(--ink);
+}
+
+.story-content-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    text-align: center;
+    position: relative;
+}
+
+.story-nav-tap {
+    position: absolute;
+    top: 50px;
+    bottom: 50px;
+    width: 35%;
+    z-index: 5;
+    cursor: pointer;
+}
+.story-nav-tap.left { left: 0; }
+.story-nav-tap.right { right: 0; }
+
+/* --------------------------------------------------
+ * Bespoke Component 1: Wax Seal Stamp (E2EE Indicator)
+ * -------------------------------------------------- */
+.postal-seal-stamp {
+    width: 36px;
+    height: 36px;
+    border-radius: 50% !important;
+    background-color: var(--paper-2);
+    border: 2px dashed var(--vermilion);
+    color: var(--vermilion);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transform: rotate(-9deg);
+    position: relative;
+    transition: transform 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
+    box-shadow: 1px 1px 0 var(--ink);
+    flex-shrink: 0;
+}
+.postal-seal-stamp:hover {
+    transform: rotate(-3deg) scale(1.08);
+}
+.postal-seal-stamp:active {
+    transform: scale(0.96);
+}
+
+/* Verified state: solid postal with check */
+.postal-seal-stamp.verified {
+    border: 2px solid var(--postal);
+    background-color: var(--postal);
+    color: var(--paper);
+    transform: rotate(0deg);
+}
+
+/* Stamp press animation */
+@keyframes stampPress {
+    0% { transform: scale(1.12) rotate(-14deg); }
+    50% { transform: scale(0.94) rotate(-5deg); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+.stamp-anim {
+    animation: stampPress 180ms ease-out forwards;
+}
+
+/* Customs Form Safety Number Grid */
+.customs-form-grid {
+    background-color: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 16px;
+    box-shadow: 3px 3px 0 var(--ink);
+}
+
+.customs-header-row {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.safety-blocks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.safety-block-cell {
+    background-color: var(--paper-2);
+    border: 1px solid var(--ink);
+    padding: 8px 6px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+}
+
+/* --------------------------------------------------
+ * Bespoke Component 3: Broadsheet Staff Dashboard
+ * -------------------------------------------------- */
+.broadsheet-wrapper {
+    background-color: var(--paper);
+    color: var(--ink);
+    padding: 24px 32px;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.broadsheet-masthead {
+    border-bottom: 3px double var(--ink);
+    text-align: center;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+}
+
+.broadsheet-title {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+.broadsheet-dateline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 4px 0;
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.broadsheet-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1.5px solid var(--ink);
+    margin-bottom: 24px;
+}
+
+.broadsheet-kpi-cell {
+    padding: 16px 20px;
+    border-right: 1.5px solid var(--ink);
+}
+.broadsheet-kpi-cell:last-child {
+    border-right: none;
+}
+
+.kpi-numeral {
+    font-family: 'Fraunces', serif;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+    margin: 4px 0;
+}
+
+/* Heatmap Letterpress Grid */
+.letterpress-heatmap {
+    display: grid;
+    grid-template-columns: 36px repeat(24, 1fr);
+    gap: 2px;
+    margin: 14px 0;
+    background-color: var(--paper-2);
+    padding: 8px;
+    border: 1.5px solid var(--ink);
+}
+
+.heatmap-cell {
+    aspect-ratio: 1;
+    background-color: var(--paper);
+    border: 1px solid var(--rule);
+    transition: transform 100ms ease-out;
+}
+.heatmap-cell:hover {
+    transform: scale(1.3);
+    z-index: 5;
+    border-color: var(--ink);
+}
+
+/* Ruled Newspaper Table */
+.broadsheet-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 13px;
+}
+.broadsheet-table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 2px solid var(--ink);
+    padding: 8px 10px;
+    text-align: left;
+    color: var(--ink);
+}
+.broadsheet-table td {
+    padding: 10px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink);
+}
+.broadsheet-table tr:hover td {
+    background-color: var(--paper-2);
+}
+
+/* --------------------------------------------------
+ * Conversation List & Postmark Badge
+ * -------------------------------------------------- */
+.conversation-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+    color: var(--ink);
+    background-color: var(--paper);
+    position: relative;
+    cursor: pointer;
+    transition: background-color 140ms ease-out;
+}
+.conversation-item:hover {
+    background-color: var(--paper-2);
+    text-decoration: none;
+    color: var(--ink);
+}
+.conversation-item.active {
+    background-color: var(--paper-2);
+    border-left: 4px solid var(--postal);
+}
+
+/* Postmark Unread Stamp */
+.postmark-badge {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%) rotate(5deg);
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50% !important;
+    border: 1.5px solid var(--vermilion);
+    color: var(--vermilion);
+    background-color: var(--paper);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 4px;
+    box-shadow: 1px 1px 0 var(--vermilion);
+    animation: stampPress 160ms ease-out;
+}
+
+/* User Avatar Square Policy */
+.user-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 2px !important;
+    border: 1.5px solid var(--ink);
+    background-color: var(--paper-2);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 700;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+}
+.user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* --------------------------------------------------
+ * Chat Stream & Envelope Bubbles
+ * -------------------------------------------------- */
+.postal-chat-header {
+    height: 60px;
+    padding: 0 20px;
+    background-color: var(--paper-2);
+    border-bottom: 1.5px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.postal-e2ee-banner {
+    background-color: var(--paper-2);
+    border-bottom: 1px solid var(--rule);
+    padding: 7px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+}
+
+.messages-stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    list-style: none;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background-color: var(--paper);
+}
+
+/* Rectangular Bubbles */
+.message-envelope {
+    max-width: 65%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    animation: fadeIn 140ms ease-out;
+}
+
+/* Sent: Filled --postal with paper-colored text */
+.message-envelope.sent {
+    align-self: flex-end;
+}
+.message-envelope.sent .envelope-body {
+    background-color: var(--postal);
+    color: #F3EBDD;
+    border: 1.5px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+}
+
+/* Received: Outlined with --ink border, paper background */
+.message-envelope.received {
+    align-self: flex-start;
+}
+.message-envelope.received .envelope-body {
+    background-color: var(--paper);
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}
+
+.envelope-body {
+    padding: 12px 16px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    word-break: break-word;
+    border-radius: 2px;
+}
+
+.envelope-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 5px;
+    padding-top: 3px;
+    border-top: 1px dotted var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+}
+
+/* Undecryptable Bubble: Hatched Lines Style */
+.message-envelope.undecryptable .envelope-body {
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--paper),
+        var(--paper) 6px,
+        var(--paper-2) 6px,
+        var(--paper-2) 12px
+    );
+    border: 1.5px dashed var(--vermilion);
+    color: var(--vermilion);
+}
+
+/* Composition Bar (Letterpress Box) */
+.postal-compose-box {
+    padding: 14px 20px;
+    background-color: var(--paper-2);
+    border-top: 1.5px solid var(--ink);
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.compose-input {
+    flex: 1;
+    background-color: var(--paper);
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    resize: none;
+    min-height: 42px;
+    max-height: 120px;
+    box-shadow: 2px 2px 0 var(--ink);
+    outline: none;
+}
+.compose-input:focus {
+    border-color: var(--postal);
+}
+
+/* --------------------------------------------------
+ * Buttons & Inputs Override
+ * -------------------------------------------------- */
+.postal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 8px 16px;
+    cursor: pointer;
+    border: 1.5px solid var(--ink);
+    background-color: var(--paper);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
+    text-decoration: none;
+}
+.postal-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+}
+.postal-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+.postal-btn-primary {
+    background-color: var(--postal);
+    color: #F3EBDD !important;
+}
+.postal-btn-vermilion {
+    background-color: var(--vermilion);
+    color: #F3EBDD !important;
+}
+
+.postal-input {
+    background-color: var(--paper);
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    padding: 8px 12px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 13.5px;
+    box-shadow: 2px 2px 0 var(--rule);
+    outline: none;
+}
+.postal-input:focus {
+    border-color: var(--postal);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Tabs */
+.postal-tabs {
+    display: flex;
+    border-bottom: 1.5px solid var(--ink);
+    background-color: var(--paper-2);
+}
+.postal-tab-btn {
+    flex: 1;
+    text-align: center;
+    padding: 10px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: color 120ms ease-out, border-color 120ms ease-out;
+}
+.postal-tab-btn.active {
+    color: var(--postal);
+    font-weight: 700;
+    border-bottom: 2px solid var(--postal);
+    background-color: var(--paper);
+}
+
+/* Modals Override */
+.postal-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(23, 20, 15, 0.72);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms ease-out;
+}
+.postal-modal-backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.postal-modal-box {
+    background-color: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+}
+
+.postal-modal-header {
+    background-color: var(--paper-2);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.postal-modal-body {
+    padding: 20px;
+}
+
+.postal-modal-footer {
+    background-color: var(--paper-2);
+    border-top: 1px solid var(--rule);
+    padding: 12px 18px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+/* --------------------------------------------------
+ * Skeletons & Ruled Loaders (NO SPINNERS)
+ * -------------------------------------------------- */
+.skeleton-rule {
+    height: 12px;
+    background-color: var(--paper-2);
+    border-bottom: 1px solid var(--rule);
+    margin: 8px 0;
+    animation: skeletonPulse 1.2s infinite ease-in-out;
+}
+.skeleton-rule.short { width: 45%; }
+.skeleton-rule.medium { width: 75%; }
+.skeleton-avatar {
+    width: 44px;
+    height: 44px;
+    background-color: var(--paper-2);
+    border: 1px solid var(--rule);
+    animation: skeletonPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes skeletonPulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 0.9; }
+    100% { opacity: 0.6; }
+}
+
+/* Empty States */
+.editorial-empty-state {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--ink-soft);
+}
+.editorial-empty-glyph {
+    margin-bottom: 14px;
+    stroke: var(--rule);
+    width: 40px;
+    height: 40px;
+}
+.editorial-empty-text {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--ink);
+    margin-bottom: 6px;
+}
+
+/* Bootstrap Overrides to Purge Blue & SaaS styles */
+.navbar, .panel, .well, .modal-content, .btn, .form-control {
+    border-radius: 2px !important;
+}
+.btn-primary, .btn-info {
+    background-color: var(--postal) !important;
+    border-color: var(--ink) !important;
+    color: #F3EBDD !important;
+    box-shadow: 2px 2px 0 var(--ink) !important;
+}
+.btn-default {
+    background-color: var(--paper) !important;
+    border-color: var(--ink) !important;
+    color: var(--ink) !important;
+    box-shadow: 2px 2px 0 var(--ink) !important;
+}
+.btn-danger {
+    background-color: var(--vermilion) !important;
+    border-color: var(--ink) !important;
+    color: #F3EBDD !important;
+    box-shadow: 2px 2px 0 var(--ink) !important;
+}
+.alert-danger {
+    background-color: var(--paper-2) !important;
+    border: 1.5px solid var(--vermilion) !important;
+    color: var(--vermilion) !important;
+    border-radius: 2px !important;
+}
+
+/* --------------------------------------------------
+ * Motion Policy (Restrained 120ms-180ms ease-out)
+ * -------------------------------------------------- */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}

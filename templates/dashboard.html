@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}The Broadsheet & Dispatch — Staff Analytics Gazette{% endblock %}
+
+{% block main %}
+<div class="broadsheet-wrapper" style="max-width: 1200px; margin: 0 auto; padding: 32px 24px;">
+    
+    <header class="broadsheet-masthead">
+        <div class="mono-meta" style="letter-spacing: 0.25em; margin-bottom: 6px;">STAFF STATISTICAL GAZETTE & PRIVATE CIRCULAR</div>
+        <h1 class="broadsheet-title">The Dispatch & Broadsheet</h1>
+        <div class="broadsheet-dateline">
+            <span id="standalone-broadsheet-dateline">VOL. CXXIV ... No. 42,891 — SATURDAY, NOVEMBER 21, 2026 — TWO SHILLINGS</span>
+            <span>STAFF EDITION</span>
+        </div>
+    </header>
+
+    <!-- Filter & Action Controls -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div style="display: flex; gap: 8px;">
+            <button class="postal-btn active" data-period="7d">7 Days</button>
+            <button class="postal-btn" data-period="30d">30 Days</button>
+            <button class="postal-btn" data-period="90d">Quarterly</button>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="postal-btn postal-btn-primary" id="btn-standalone-export-csv">
+                <svg class="postal-icon postal-icon-sm"><use href="#icon-download"></use></svg>
+                <span>Export CSV Ledger</span>
+            </button>
+            <a href="{% url 'home' %}" class="postal-btn">
+                <svg class="postal-icon postal-icon-sm"><use href="#icon-envelope"></use></svg>
+                <span>Return to Letters</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Editorial KPI Numerals -->
+    <div class="broadsheet-kpi-row">
+        <div class="broadsheet-kpi-cell">
+            <div class="mono-meta">Registered Authors</div>
+            <div class="kpi-numeral" id="standalone-kpi-users">1,420</div>
+            <div class="mono-meta" style="color: var(--postal);">+14% this fortnight</div>
+        </div>
+        <div class="broadsheet-kpi-cell">
+            <div class="mono-meta">Live WebSockets</div>
+            <div class="kpi-numeral" id="standalone-kpi-sockets">87</div>
+            <div class="mono-meta" style="color: var(--postal);">Active channels</div>
+        </div>
+        <div class="broadsheet-kpi-cell">
+            <div class="mono-meta">Acceptance Rate</div>
+            <div class="kpi-numeral" id="standalone-kpi-acceptance">88.4%</div>
+            <div class="mono-meta">Mutual correspondence</div>
+        </div>
+        <div class="broadsheet-kpi-cell">
+            <div class="mono-meta">E2EE Verified Seals</div>
+            <div class="kpi-numeral" id="standalone-kpi-verified">76.2%</div>
+            <div class="mono-meta">Customs cleared</div>
+        </div>
+    </div>
+
+    <!-- Charts Grid (Editorial Palette: Postal, Vermilion, Ink, Paper) -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 28px;">
+        <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink);">
+            <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
+                FIGURE I. — NEW REGISTRATIONS & SUBSCRIBERS
+            </div>
+            <div style="height: 220px; position: relative;">
+                <canvas id="standalone-chart-signups" style="width: 100%; height: 100%;"></canvas>
+            </div>
+        </div>
+
+        <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink);">
+            <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
+                FIGURE II. — DISPATCH CLASSIFICATION
+            </div>
+            <div style="height: 220px; position: relative;">
+                <canvas id="standalone-chart-messages" style="width: 100%; height: 100%;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 28px;">
+        <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
+            FIGURE III. — 24-HOUR STORY DISPATCH VOLUMES
+        </div>
+        <div style="height: 180px; position: relative;">
+            <canvas id="standalone-chart-stories" style="width: 100%; height: 100%;"></canvas>
+        </div>
+    </div>
+
+    <!-- Letterpress Heatmap -->
+    <div class="border-ink" style="padding: 18px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 28px;">
+        <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
+            FIGURE IV. — HOURLY CORRESPONDENCE INTENSITY (LETTERPRESS HEATMAP)
+        </div>
+        <div id="standalone-heatmap-grid" class="letterpress-heatmap"></div>
+    </div>
+
+    <!-- Top Authors Table -->
+    <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 40px;">
+        <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
+            TABLE I. — MOST PROLIFIC AUTHORS & CORRESPONDENTS
+        </div>
+        <table class="broadsheet-table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Author</th>
+                    <th>Letters Sent</th>
+                    <th>Stories Published</th>
+                    <th>Last Activity</th>
+                </tr>
+            </thead>
+            <tbody id="standalone-top-users-body"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+$(document).ready(async function() {
+    try {
+        const data = await window.api.get('/api/v1/dashboard/');
+        $('#standalone-broadsheet-dateline').text(data.date_line);
+        $('#standalone-kpi-users').text(data.kpis.total_registered_users.toLocaleString());
+        $('#standalone-kpi-sockets').text(data.kpis.active_websockets_count);
+        $('#standalone-kpi-acceptance').text(data.kpis.friend_request_acceptance_rate + '%');
+        $('#standalone-kpi-verified').text(data.kpis.encryption_verification_rate + '%');
+
+        // Line
+        new window.Chart(document.getElementById('standalone-chart-signups'), {
+            type: 'line',
+            data: {
+                labels: data.signups_timeline.labels,
+                datasets: [{
+                    label: 'Registrations',
+                    data: data.signups_timeline.counts,
+                    borderColor: '#2F4A3A',
+                    backgroundColor: 'rgba(47, 74, 58, 0.08)'
+                }]
+            }
+        });
+
+        // Doughnut
+        new window.Chart(document.getElementById('standalone-chart-messages'), {
+            type: 'doughnut',
+            data: {
+                labels: data.messages_distribution.labels,
+                datasets: [{
+                    data: data.messages_distribution.counts,
+                    backgroundColor: ['#2F4A3A', '#D9421C', '#6F6552', '#1F1B16']
+                }]
+            }
+        });
+
+        // Bar
+        new window.Chart(document.getElementById('standalone-chart-stories'), {
+            type: 'bar',
+            data: {
+                labels: data.stories_timeline.labels,
+                datasets: [{
+                    label: 'Stories',
+                    data: data.stories_timeline.counts,
+                    backgroundColor: '#2F4A3A'
+                }]
+            }
+        });
+
+        // Heatmap
+        const grid = $('#standalone-heatmap-grid');
+        grid.empty();
+        grid.append('<div class="mono-meta" style="font-size: 9px;">DAY</div>');
+        for (let h = 0; h < 24; h++) grid.append(`<div class="mono-meta" style="font-size: 9px; text-align: center;">${h}</div>`);
+        data.hourly_heatmap.forEach(row => {
+            grid.append(`<div class="mono-meta" style="font-size: 10px; align-self: center;">${row.day}</div>`);
+            row.hours.forEach((count, hour) => {
+                let opacity = Math.min(1, Math.max(0.08, count / 115));
+                grid.append(`<div class="heatmap-cell" style="background-color: rgba(47, 74, 58, ${opacity});" title="${row.day} ${hour}:00 — ${count} letters"></div>`);
+            });
+        });
+
+        // Table
+        let tableHtml = '';
+        data.top_active_users.forEach((u, i) => {
+            tableHtml += `
+                <tr>
+                    <td class="mono-meta">#0${i + 1}</td>
+                    <td><strong>${u.display_name || u.username}</strong></td>
+                    <td class="mono-meta">${u.letters_sent}</td>
+                    <td class="mono-meta">${u.stories_published}</td>
+                    <td class="mono-meta">${u.last_active}</td>
+                </tr>
+            `;
+        });
+        $('#standalone-top-users-body').html(tableHtml);
+
+    } catch (e) {
+        console.error('Standalone dashboard error:', e);
+    }
+});
+</script>
+{% endblock %}
