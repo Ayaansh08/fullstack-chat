@@ -313,6 +313,16 @@ h1, h2, h3, h4, .font-serif, .postal-brand, .editorial-headline {
     z-index: 10;
 }
 
+.tab-pane-custom {
+    display: none !important;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+.tab-pane-custom.active {
+    display: block !important;
+}
+
 .postal-col-header {
     padding: 14px 16px;
     border-bottom: 1px solid var(--rule);

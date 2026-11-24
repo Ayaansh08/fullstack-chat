@@ -87,7 +87,7 @@
             </div>
 
             <!-- Tab 1: Conversations (Existing Backend Compatible) -->
-            <div id="tab-pane-conversations" style="flex: 1; overflow-y: auto;">
+            <div id="tab-pane-conversations" class="tab-pane-custom active">
                 <div id="conversation-list" class="list-group" style="margin-bottom: 0;">
                     <div class="conversation-item" id="conversation-list-loading">
                         <div class="skeleton-avatar" style="margin-right: 12px;"></div>
@@ -100,14 +100,14 @@
             </div>
 
             <!-- Tab 2: Friends (Verified Contacts) -->
-            <div id="tab-pane-friends" style="display: none; flex: 1; overflow-y: auto;">
+            <div id="tab-pane-friends" class="tab-pane-custom">
                 <div id="friends-list-container">
                     <div class="skeleton-rule"></div>
                 </div>
             </div>
 
             <!-- Tab 3: Requests (Incoming & Outgoing) -->
-            <div id="tab-pane-requests" style="display: none; flex: 1; overflow-y: auto; padding: 12px 14px;">
+            <div id="tab-pane-requests" class="tab-pane-custom" style="padding: 12px 14px;">
                 <div class="mono-meta" style="margin-bottom: 8px;">Incoming Dispatches</div>
                 <div id="incoming-requests-list" style="margin-bottom: 18px;"></div>
 
@@ -116,7 +116,7 @@
             </div>
 
             <!-- Tab 4: Directory Search -->
-            <div id="tab-pane-search" style="display: none; flex: 1; overflow-y: auto; padding: 12px 14px;">
+            <div id="tab-pane-search" class="tab-pane-custom" style="padding: 12px 14px;">
                 <div style="margin-bottom: 14px;">
                     <input type="text" id="search-people-input" class="postal-input" placeholder="Search by name, author or bio..." style="width: 100%;" />
                 </div>
@@ -696,5 +696,6 @@
     window.currentUser = currentUser;
 </script>
 <script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/chat_editorial.js' %}"></script>
 
 {% endblock %}

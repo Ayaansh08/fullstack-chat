@@ -230,19 +230,17 @@
         $('.postal-tab-btn').removeClass('active');
         $(`.postal-tab-btn[data-tab="${tabName}"]`).addClass('active');
 
-        $('#tab-pane-conversations, #tab-pane-friends, #tab-pane-requests, #tab-pane-search').hide();
+        $('.tab-pane-custom').removeClass('active').hide();
+        const targetPane = $(`#tab-pane-${tabName}`);
+        targetPane.addClass('active').show();
 
         if (tabName === 'conversations') {
-            $('#tab-pane-conversations').show();
             if (typeof window.loadConversations === 'function') window.loadConversations();
         } else if (tabName === 'friends') {
-            $('#tab-pane-friends').show();
             loadFriends();
         } else if (tabName === 'requests') {
-            $('#tab-pane-requests').show();
             loadRequests();
         } else if (tabName === 'search') {
-            $('#tab-pane-search').show();
             $('#search-people-input').focus();
         }
     }
@@ -1342,9 +1340,92 @@
     }
 
     // -------------------------------------------------------------------------
-    // Document Ready
+    // Document Ready & Synchronous Global Event Delegation
     // -------------------------------------------------------------------------
-    $(document).ready(async function () {
+    $(document).ready(function () {
+        // Immediate synchronous DOM event delegation
+        $(document).on('click', '.postal-tab-btn[data-tab]', function (e) {
+            e.preventDefault();
+            const tabName = $(this).data('tab');
+            if (tabName) switchListTab(tabName);
+        });
+
+        $(document).on('click', '.rail-btn[data-nav]', function (e) {
+            e.preventDefault();
+            const target = $(this).data('nav');
+            $('.rail-btn').removeClass('active');
+            $(this).addClass('active');
+
+            if (target === 'broadsheet') {
+                $('#chat-app-main-pane').hide();
+                $('#broadsheet-view').show();
+                loadBroadsheetData();
+            } else {
+                $('#broadsheet-view').hide();
+                $('#chat-app-main-pane').show();
+
+                if (target === 'conversations') {
+                    switchListTab('conversations');
+                } else if (target === 'contacts') {
+                    switchListTab('friends');
+                } else if (target === 'stories') {
+                    $('#modal-create-story').addClass('show');
+                } else if (target === 'settings') {
+                    $('#modal-settings').addClass('show');
+                }
+            }
+        });
+
+        $(document).on('click', '#theme-toggle-btn', function (e) {
+            e.preventDefault();
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('postal_theme', next);
+            updateThemeIcon();
+            if ($('#broadsheet-view').is(':visible')) {
+                loadBroadsheetData();
+            }
+        });
+
+        $(document).on('click', '#card-your-story, .story-thumb-card.is-self', function (e) {
+            e.preventDefault();
+            const selfGroup = (window.STORY_GROUPS || []).find(g => g.is_self);
+            if (selfGroup && selfGroup.items && selfGroup.items.length > 0) {
+                const idx = window.STORY_GROUPS.indexOf(selfGroup);
+                openStoryViewer(idx, 0);
+            } else {
+                $('#modal-create-story').addClass('show');
+            }
+        });
+
+        $(document).on('click', '.btn-close-modal', function (e) {
+            e.preventDefault();
+            $(this).closest('.postal-modal-backdrop').removeClass('show');
+        });
+
+        $(document).on('click', '.postal-modal-backdrop', function (e) {
+            if ($(e.target).hasClass('postal-modal-backdrop')) {
+                $(this).removeClass('show');
+            }
+        });
+
+        $(document).on('click', '#header-seal-indicator', function (e) {
+            e.preventDefault();
+            openCustomsClearanceModal();
+        });
+
+        $(document).on('click', '#btn-dismiss-e2ee-banner', function (e) {
+            e.preventDefault();
+            $('#postal-e2ee-banner').slideUp(160);
+        });
+
+        $(document).on('click', '#btn-open-my-profile', function (e) {
+            e.preventDefault();
+            openMyProfile();
+        });
+
+        // Initialize component handlers
         try { initTheme(); } catch (e) { console.error('initTheme error:', e); }
         try { initRailNavigation(); } catch (e) { console.error('initRailNavigation error:', e); }
         try { initSearch(); } catch (e) { console.error('initSearch error:', e); }
@@ -1354,25 +1435,20 @@
         try { initSettings(); } catch (e) { console.error('initSettings error:', e); }
         try { hookExistingChat(); } catch (e) { console.error('hookExistingChat error:', e); }
 
-        // Initialize user E2EE keys
-        try {
-            if (window.currentUser && window.E2EE) {
-                await window.E2EE.init(window.currentUser);
+        // Start background tasks without blocking synchronous clicks
+        (async function () {
+            try {
+                if (window.currentUser && window.E2EE) {
+                    await window.E2EE.init(window.currentUser);
+                }
+            } catch (e) {
+                console.warn('E2EE key initialization warning:', e);
             }
-        } catch (e) {
-            console.warn('E2EE key initialization warning:', e);
-        }
 
-        // Initialize personal WS connection
-        try { initPersonalWebSocket(); } catch (e) { console.error('initPersonalWebSocket error:', e); }
-
-        // Load stories and unread counts
-        try { await loadStories(); } catch (e) { console.error('loadStories error:', e); }
-        try { await fetchUnreadCounts(); } catch (e) { console.error('fetchUnreadCounts error:', e); }
-
-        $('.postal-tab-btn[data-tab]').on('click', function () {
-            switchListTab($(this).data('tab'));
-        });
+            try { initPersonalWebSocket(); } catch (e) { console.error('initPersonalWebSocket error:', e); }
+            try { await loadStories(); } catch (e) { console.error('loadStories error:', e); }
+            try { await fetchUnreadCounts(); } catch (e) { console.error('fetchUnreadCounts error:', e); }
+        })();
     });
 
 })(window, jQuery);
