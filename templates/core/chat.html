@@ -1,694 +1,511 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Letters & Dispatch{% endblock %}
+{% block title %}Chats{% endblock %}
 
 {% block main %}
+<div class="app-shell" id="app-shell-root">
 
-<div class="postal-app-layout" id="postal-app-root">
+    {% include 'ui/rail.html' with active_nav='chats' %}
 
-    <!-- 72px Module Rail (Asymmetric desktop navigation) -->
-    <aside class="postal-rail" aria-label="Postal Application Rail">
-        <div class="rail-brand">
-            <div class="rail-post-stamp" title="Dispatch Press">
-                <svg class="postal-icon" style="stroke: var(--postal);"><use href="#icon-envelope"></use></svg>
-            </div>
-            <span class="mono-meta" style="font-size: 8px; margin-top: 2px;">DISPATCH</span>
+    <!-- Column 2: 340px List Pane -->
+    <section class="app-list-pane" aria-label="Chats and people">
+        <div class="list-pane-header">
+            <h1 class="display-heading display-24">Chats</h1>
         </div>
 
-        <div class="rail-nav-group">
-            <button class="rail-btn active" data-nav="conversations" title="Letters & Conversations" aria-label="Conversations">
-                <svg class="postal-icon"><use href="#icon-envelope"></use></svg>
-                <span class="rail-btn-label">Letters</span>
-            </button>
-
-            <button class="rail-btn" data-nav="contacts" title="Address Book & Directory" aria-label="Contacts">
-                <svg class="postal-icon"><use href="#icon-contacts"></use></svg>
-                <span class="rail-btn-label">Contacts</span>
-            </button>
-
-            <button class="rail-btn" data-nav="stories" title="24-Hour Dispatches (Stories)" aria-label="Stories">
-                <svg class="postal-icon"><use href="#icon-film"></use></svg>
-                <span class="rail-btn-label">Stories</span>
-            </button>
-
-            <button class="rail-btn" data-nav="broadsheet" title="Staff Broadsheet Dashboard" aria-label="Broadsheet Dashboard">
-                <svg class="postal-icon"><use href="#icon-broadsheet"></use></svg>
-                <span class="rail-btn-label">Gazette</span>
+        <!-- 24-Hour Stories Strip -->
+        <div class="stories-strip" id="stories-contact-strip" aria-label="Stories">
+            <button type="button" class="story-tile is-self fx-spotlight" id="card-your-story">
+                <span class="story-tile-frame">
+                    <svg class="icon icon-lg"><use href="#i-plus"></use></svg>
+                </span>
+                <span class="story-tile-label">Add story</span>
             </button>
         </div>
 
-        <div class="rail-nav-group">
-            <div class="rail-rotated-label">CORRESPONDENCE</div>
-
-            <button class="rail-btn" id="theme-toggle-btn" title="Toggle Theme (Paper / Night Press)" aria-label="Theme Toggle">
-                <svg class="postal-icon" id="theme-icon"><use href="#icon-moon"></use></svg>
-                <span class="rail-btn-label">Theme</span>
+        <!-- Equal-Width Tabs -->
+        <div class="tabs-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="conversations" role="tab" aria-selected="true">Chats</button>
+            <button type="button" class="tab-btn" data-tab="friends" role="tab" aria-selected="false">Friends</button>
+            <button type="button" class="tab-btn" data-tab="requests" role="tab" aria-selected="false">
+                <span>Requests</span>
+                <span id="requests-tab-badge" class="tab-count" style="display: none;">0</span>
             </button>
-
-            <button class="rail-btn" data-nav="settings" title="Settings & Push Notifications" aria-label="Settings">
-                <svg class="postal-icon"><use href="#icon-settings"></use></svg>
-                <span class="rail-btn-label">Settings</span>
-            </button>
-
-            <button class="rail-btn" id="btn-open-my-profile" title="Your Profile" aria-label="Profile">
-                <div class="user-avatar" style="width: 32px; height: 32px; font-size: 13px;">
-                    {{ request.user.username|slice:":2"|upper }}
-                </div>
-            </button>
+            <button type="button" class="tab-btn" data-tab="search" role="tab" aria-selected="false">Find</button>
         </div>
-    </aside>
 
-    <!-- Main Chat Workspace (List + Conversation Pane) -->
-    <div id="chat-app-main-pane" style="display: contents;">
-
-        <!-- 340px List Column -->
-        <section class="postal-list-col" aria-label="Conversations and Contacts List">
-            
-            <!-- Contact Sheet Story Row (Bespoke Component 2) -->
-            <div class="postal-stories-strip" id="stories-contact-strip" aria-label="24-Hour Stories Contact Sheet">
-                <div class="story-thumb-card is-self" id="card-your-story">
-                    <div class="story-thumb-frame">
-                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
-                            <svg class="postal-icon" style="stroke: var(--postal);"><use href="#icon-plus"></use></svg>
-                            <span class="mono-meta" style="font-size: 9px; margin-top: 4px;">Post</span>
-                        </div>
-                    </div>
-                    <div class="story-user-label">Your Story</div>
+        <div class="list-scroll-area">
+            <!-- Tab 1: Chats -->
+            <div id="tab-pane-conversations" class="tab-pane active">
+                <div id="conversation-list">
+                    {% include 'ui/loading.html' with label="Loading..." %}
                 </div>
             </div>
 
-            <!-- List Tabs Header -->
-            <div class="postal-tabs" role="tablist">
-                <button class="postal-tab-btn active" data-tab="conversations" role="tab">Conversations</button>
-                <button class="postal-tab-btn" data-tab="friends" role="tab">Friends</button>
-                <button class="postal-tab-btn" data-tab="requests" role="tab">Requests</button>
-                <button class="postal-tab-btn" data-tab="search" role="tab">Find</button>
-            </div>
-
-            <!-- Tab 1: Conversations (Existing Backend Compatible) -->
-            <div id="tab-pane-conversations" class="tab-pane-custom active">
-                <div id="conversation-list" class="list-group" style="margin-bottom: 0;">
-                    <div class="conversation-item" id="conversation-list-loading">
-                        <div class="skeleton-avatar" style="margin-right: 12px;"></div>
-                        <div style="flex: 1;">
-                            <div class="skeleton-rule medium"></div>
-                            <div class="skeleton-rule short"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tab 2: Friends (Verified Contacts) -->
-            <div id="tab-pane-friends" class="tab-pane-custom">
+            <!-- Tab 2: Friends -->
+            <div id="tab-pane-friends" class="tab-pane">
                 <div id="friends-list-container">
-                    <div class="skeleton-rule"></div>
+                    {% include 'ui/loading.html' with label="Loading..." %}
                 </div>
             </div>
 
-            <!-- Tab 3: Requests (Incoming & Outgoing) -->
-            <div id="tab-pane-requests" class="tab-pane-custom" style="padding: 12px 14px;">
-                <div class="mono-meta" style="margin-bottom: 8px;">Incoming Dispatches</div>
-                <div id="incoming-requests-list" style="margin-bottom: 18px;"></div>
+            <!-- Tab 3: Requests -->
+            <div id="tab-pane-requests" class="tab-pane" style="padding: var(--space-16) var(--space-24);">
+                <div class="drawer-section-label">Incoming requests</div>
+                <div id="incoming-requests-list" style="margin-bottom: var(--space-24);"></div>
 
-                <div class="mono-meta" style="margin-bottom: 8px;">Pending Outgoing</div>
+                <div class="drawer-section-label">Sent requests</div>
                 <div id="outgoing-requests-list"></div>
             </div>
 
-            <!-- Tab 4: Directory Search -->
-            <div id="tab-pane-search" class="tab-pane-custom" style="padding: 12px 14px;">
-                <div style="margin-bottom: 14px;">
-                    <input type="text" id="search-people-input" class="postal-input" placeholder="Search by name, author or bio..." style="width: 100%;" />
+            <!-- Tab 4: Find People -->
+            <div id="tab-pane-search" class="tab-pane" style="padding: var(--space-16) var(--space-24);">
+                <div style="margin-bottom: var(--space-16); position: relative;">
+                    <input type="text" id="search-people-input" class="input-ui" placeholder="Search by username or bio" aria-label="Search people">
                 </div>
                 <div id="search-results-list">
-                    <div class="editorial-empty-state">
-                        <svg class="editorial-empty-glyph"><use href="#icon-search"></use></svg>
-                        <div class="editorial-empty-text">Postal Directory</div>
-                        <p class="mono-meta">Type to search for correspondents.</p>
-                    </div>
+                    {% include 'ui/empty_state.html' with title="Find people" subtitle="Type a name or username to send a friend request." %}
                 </div>
             </div>
-        </section>
-
-        <!-- Fluid Chat Column -->
-        <main class="postal-chat-col" aria-label="Conversation View">
-            
-            <!-- Chat Column Header -->
-            <header class="postal-chat-header">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <button class="postal-btn postal-mobile-back-btn" id="mobile-back-to-list" style="padding: 6px 10px;" title="Back to conversations">
-                        <svg class="postal-icon"><use href="#icon-arrow-left"></use></svg>
-                    </button>
-                    <div class="user-avatar" id="header-recipient-avatar" style="width: 38px; height: 38px; font-size: 15px;">
-                        --
-                    </div>
-                    <div>
-                        <div class="name-heading" id="chat-header" style="font-size: 17px; margin: 0;">
-                            Select a letter to read
-                        </div>
-                        <div class="mono-meta" style="font-size: 10px; margin-top: 1px;">
-                            <span>CORRESPONDENT: </span><span id="header-recipient-name">None</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bespoke Component 1: Wax Seal Stamp -->
-                <div style="display: flex; align-items: center; gap: 14px;">
-                    <div class="postal-seal-stamp" id="header-seal-indicator" title="Cryptographic Wax Seal & Customs Clearance">
-                        <svg class="postal-icon"><use href="#icon-seal"></use></svg>
-                    </div>
-                </div>
-            </header>
-
-            <!-- E2EE Dismissible Banner -->
-            <div class="postal-e2ee-banner" id="postal-e2ee-banner">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <svg class="postal-icon postal-icon-sm" style="stroke: var(--postal);"><use href="#icon-lock"></use></svg>
-                    <span>Letters are sealed with end-to-end cryptographic protection. Only you and the recipient hold the keys.</span>
-                </div>
-                <button id="btn-dismiss-e2ee-banner" style="background: none; border: none; cursor: pointer; color: var(--ink-soft);" title="Dismiss">
-                    <svg class="postal-icon postal-icon-sm"><use href="#icon-x"></use></svg>
-                </button>
-            </div>
-
-            <!-- Error Alert -->
-            <div id="chat-alert" class="alert alert-danger" style="display: none; margin: 12px 20px 0;"></div>
-
-            <!-- Messages Stream (Envelope Rectangles) -->
-            <ul id="messages" class="messages-stream" aria-live="polite">
-                <li class="editorial-empty-state" id="no-chat-selected" style="margin: auto;">
-                    <svg class="editorial-empty-glyph"><use href="#icon-envelope"></use></svg>
-                    <div class="editorial-empty-text">No correspondence selected</div>
-                    <p class="mono-meta">Choose a letter from the left column to read.</p>
-                </li>
-            </ul>
-
-            <!-- Letterpress Composition Box -->
-            <footer class="postal-compose-box">
-                <textarea id="chat-input" class="compose-input" placeholder="Draft your letter to this correspondent..." maxlength="500" rows="1" disabled></textarea>
-                <button class="postal-btn postal-btn-primary" id="btn-send" disabled style="height: 42px; padding: 0 20px;">
-                    <svg class="postal-icon"><use href="#icon-send"></use></svg>
-                    <span>Dispatch</span>
-                </button>
-            </footer>
-        </main>
-    </div>
-
-    <!-- Mobile Bottom Tab Bar -->
-    <nav class="postal-mobile-bottom-bar" aria-label="Mobile Navigation Bar">
-        <button class="rail-btn mobile-nav-btn active" data-nav="conversations">
-            <svg class="postal-icon"><use href="#icon-envelope"></use></svg>
-            <span class="rail-btn-label">Letters</span>
-        </button>
-        <button class="rail-btn mobile-nav-btn" data-nav="friends">
-            <svg class="postal-icon"><use href="#icon-contacts"></use></svg>
-            <span class="rail-btn-label">Friends</span>
-        </button>
-        <button class="rail-btn mobile-nav-btn" data-nav="requests">
-            <svg class="postal-icon"><use href="#icon-bell"></use></svg>
-            <span class="rail-btn-label">Requests</span>
-        </button>
-        <button class="rail-btn mobile-nav-btn" data-nav="broadsheet">
-            <svg class="postal-icon"><use href="#icon-broadsheet"></use></svg>
-            <span class="rail-btn-label">Gazette</span>
-        </button>
-    </nav>
-
-    <!-- Bespoke Component 3: Broadsheet Staff Dashboard View -->
-    <div id="broadsheet-view" class="broadsheet-wrapper" style="display: none; width: 100%; flex: 1;">
-        <div style="max-width: 1140px; margin: 0 auto;">
-            
-            <header class="broadsheet-masthead">
-                <div class="mono-meta" style="letter-spacing: 0.25em; margin-bottom: 6px;">STAFF STATISTICAL GAZETTE & PRIVATE CIRCULAR</div>
-                <h1 class="broadsheet-title">The Dispatch & Broadsheet</h1>
-                <div class="broadsheet-dateline">
-                    <span id="broadsheet-dateline">VOL. CXXIV ... No. 42,891 — SATURDAY, NOVEMBER 21, 2026</span>
-                    <span>PRICE: TWO SHILLINGS</span>
-                </div>
-            </header>
-
-            <!-- Dashboard Controls -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <div style="display: flex; gap: 8px;">
-                    <button class="postal-btn active" data-period="7d">7 Days</button>
-                    <button class="postal-btn" data-period="30d">30 Days</button>
-                    <button class="postal-btn" data-period="90d">Quarterly</button>
-                </div>
-                <div style="display: flex; gap: 10px;">
-                    <button class="postal-btn postal-btn-primary" id="btn-export-broadsheet-csv">
-                        <svg class="postal-icon postal-icon-sm"><use href="#icon-download"></use></svg>
-                        <span>Export CSV Ledger</span>
-                    </button>
-                    <button class="postal-btn" onclick="$('.rail-btn[data-nav=conversations]').click();">
-                        <span>Return to Letters</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- KPI Row (Editorial numerals separated by rules) -->
-            <div class="broadsheet-kpi-row">
-                <div class="broadsheet-kpi-cell">
-                    <div class="mono-meta">Registered Authors</div>
-                    <div class="kpi-numeral" id="kpi-total-users">1,420</div>
-                    <div class="mono-meta" style="color: var(--postal);">+14% this fortnight</div>
-                </div>
-                <div class="broadsheet-kpi-cell">
-                    <div class="mono-meta">Live WebSockets</div>
-                    <div class="kpi-numeral" id="kpi-active-websockets">87</div>
-                    <div class="mono-meta" style="color: var(--postal);">Active channels</div>
-                </div>
-                <div class="broadsheet-kpi-cell">
-                    <div class="mono-meta">Acceptance Rate</div>
-                    <div class="kpi-numeral" id="kpi-acceptance-rate">88.4%</div>
-                    <div class="mono-meta">Mutual correspondence</div>
-                </div>
-                <div class="broadsheet-kpi-cell">
-                    <div class="mono-meta">E2EE Verified Seals</div>
-                    <div class="kpi-numeral" id="kpi-verification-rate">76.2%</div>
-                    <div class="mono-meta">Customs cleared</div>
-                </div>
-            </div>
-
-            <!-- Charts Grid (Recolored with postal palette, no default blue) -->
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 28px;">
-                <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink);">
-                    <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                        FIGURE I. — NEW REGISTRATIONS & SUBSCRIBERS
-                    </div>
-                    <div style="height: 220px; position: relative;">
-                        <canvas id="chart-signups-canvas" style="width: 100%; height: 100%;"></canvas>
-                    </div>
-                </div>
-
-                <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink);">
-                    <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                        FIGURE II. — DISPATCH CLASSIFICATION
-                    </div>
-                    <div style="height: 220px; position: relative;">
-                        <canvas id="chart-messages-canvas" style="width: 100%; height: 100%;"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 28px;">
-                <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                    FIGURE III. — 24-HOUR STORY DISPATCH VOLUMES
-                </div>
-                <div style="height: 180px; position: relative;">
-                    <canvas id="chart-stories-canvas" style="width: 100%; height: 100%;"></canvas>
-                </div>
-            </div>
-
-            <!-- Letterpress Hour-by-Day Heatmap Grid -->
-            <div class="border-ink" style="padding: 18px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 28px;">
-                <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                    FIGURE IV. — HOURLY CORRESPONDENCE INTENSITY (LETTERPRESS HEATMAP)
-                </div>
-                <div id="letterpress-heatmap-grid" class="letterpress-heatmap"></div>
-            </div>
-
-            <!-- Top Active Users Table -->
-            <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 40px;">
-                <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                    TABLE I. — MOST PROLIFIC AUTHORS & CORRESPONDENTS
-                </div>
-                <table class="broadsheet-table">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Author</th>
-                            <th>Letters Sent</th>
-                            <th>Stories Published</th>
-                            <th>Last Activity</th>
-                        </tr>
-                    </thead>
-                    <tbody id="broadsheet-top-users-body"></tbody>
-                </table>
-            </div>
-
         </div>
-    </div>
+    </section>
+
+    <!-- Column 3: Conversation Pane -->
+    <main class="app-chat-pane" aria-label="Conversation">
+        <div class="ambient-bg" id="chat-empty-ambient" aria-hidden="true">
+            <div class="ambient-blob ambient-blob--primary"></div>
+            <div class="ambient-blob ambient-blob--alert"></div>
+            <div class="ambient-blob ambient-blob--surface"></div>
+        </div>
+
+        <!-- 64px Header -->
+        <header class="chat-header" id="active-chat-header" style="display: none;">
+            <button type="button" class="icon-btn mobile-back-btn" id="mobile-back-to-list" title="Back to chats" aria-label="Back to chats">
+                <svg class="icon"><use href="#i-back"></use></svg>
+            </button>
+            <div class="avatar" id="header-recipient-avatar"></div>
+            <div class="chat-header-meta">
+                <div class="chat-header-name" id="chat-header"></div>
+                <div class="chat-header-presence">
+                    <span class="presence-dot" id="header-presence-dot"></span>
+                    <span id="header-recipient-status">Offline</span>
+                </div>
+            </div>
+            <div class="chat-header-spacer"></div>
+            <div class="chat-header-actions">
+                <button type="button" class="icon-btn" id="header-seal-indicator" title="Encrypted" aria-label="Encrypted">
+                    <svg class="icon"><use href="#i-lock"></use></svg>
+                </button>
+                <button type="button" class="icon-btn" id="btn-toggle-info-panel" title="Conversation details" aria-label="Conversation details">
+                    <svg class="icon"><use href="#i-info"></use></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- 40px Inline E2EE Notice -->
+        <div class="e2ee-notice" id="e2ee-notice-bar" style="display: none;">
+            <div class="e2ee-notice-text">
+                <svg class="icon icon-xs"><use href="#i-lock"></use></svg>
+                <span>Messages are end-to-end encrypted. Only you and the recipient hold the keys.</span>
+            </div>
+            <button type="button" class="icon-btn icon-btn-xs" id="btn-dismiss-e2ee-banner" title="Dismiss" aria-label="Dismiss encryption notice">
+                <svg class="icon icon-xs"><use href="#i-close"></use></svg>
+            </button>
+        </div>
+
+        <!-- In-App Notification Permission Banner -->
+        <div class="e2ee-notice" id="push-permission-banner" style="display: none;">
+            <div class="e2ee-notice-text">
+                <svg class="icon icon-xs"><use href="#i-bell"></use></svg>
+                <span>Turn on desktop notifications for new messages.</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-enable-push-banner" style="height: 28px; font-size: 12px;">Enable</button>
+                <button type="button" class="icon-btn icon-btn-xs" id="btn-dismiss-push-banner" title="Dismiss" aria-label="Dismiss notification prompt">
+                    <svg class="icon icon-xs"><use href="#i-close"></use></svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="chat-alert" class="chat-error-bar" role="alert">
+            <svg class="icon icon-sm text-alert"><use href="#i-alert"></use></svg>
+            <span id="chat-alert-text"></span>
+        </div>
+
+        <!-- Messages Stream -->
+        <ul id="messages" class="messages-stream" aria-live="polite">
+            <li class="empty-pane-state" id="no-chat-selected">
+                <h2 class="display-heading display-40" data-fx-blur>Start a conversation</h2>
+                <p class="text-soft" style="margin: var(--space-12) 0 var(--space-24);">
+                    Select a chat from the list or add someone new.
+                </p>
+                <button type="button" class="btn-ui btn-ui-primary" id="btn-empty-find-people" data-fx-magnet>Find people</button>
+            </li>
+        </ul>
+
+        <!-- Composer -->
+        <footer class="composer-wrap">
+            <div class="composer-pill">
+                <textarea id="chat-input" class="composer-input" placeholder="Select a chat to message" maxlength="500" rows="1" disabled aria-label="Message input"></textarea>
+                <button type="button" class="composer-send-btn" id="btn-send" disabled title="Send" aria-label="Send message" data-fx-magnet>
+                    <svg class="icon"><use href="#i-send-arrow"></use></svg>
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Slide-over Details Drawer (hidden until a chat is selected, closed by default) -->
+    <aside class="app-details-drawer" id="chat-info-panel" aria-label="Conversation details" style="display: none;">
+        <div class="drawer-header">
+            <span style="font-size: var(--text-15); font-weight: 600;">Details</span>
+            <div class="drawer-header-actions">
+                <button type="button" class="icon-btn icon-btn-sm" id="btn-details-more" title="More options" aria-label="More options" aria-expanded="false">
+                    <svg class="icon icon-sm"><use href="#i-more-horizontal"></use></svg>
+                </button>
+                <div class="drawer-overflow-menu" id="details-overflow-menu" role="menu">
+                    <button type="button" class="menu-item-btn text-alert" id="info-btn-remove-friend" role="menuitem">
+                        <svg class="icon icon-sm"><use href="#i-trash"></use></svg>
+                        <span>Remove friend</span>
+                    </button>
+                </div>
+                <button type="button" class="icon-btn icon-btn-sm" id="btn-close-info-panel" title="Close details" aria-label="Close details">
+                    <svg class="icon icon-sm"><use href="#i-close"></use></svg>
+                </button>
+            </div>
+        </div>
+        <div class="drawer-body">
+            <div style="display: flex; align-items: center; gap: var(--space-12);">
+                <div class="avatar avatar-lg" id="info-panel-avatar" style="width: 56px; height: 56px; flex-basis: 56px; font-size: var(--text-18);"></div>
+                <div style="min-width: 0;">
+                    <div id="info-panel-name" style="font-size: var(--text-18); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                    <div id="info-panel-username" class="text-soft" style="font-size: var(--text-14);"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="drawer-section-label">Bio</div>
+                <p id="info-panel-bio" class="text-soft" style="font-size: var(--text-14); margin: 0;">No bio added.</p>
+            </div>
+
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-8);">
+                    <span class="fp-caption">Safety fingerprint</span>
+                    <span id="info-panel-fingerprint-status" style="font-size: var(--text-12); color: var(--text-soft);">Not verified</span>
+                </div>
+                <div class="fp-box">
+                    <div class="fp-grid" id="info-panel-fingerprint"></div>
+                </div>
+                <div style="display: flex; gap: var(--space-8); margin-top: var(--space-12);">
+                    <button type="button" class="btn-ui btn-ui-sm" id="btn-open-fp-modal" style="flex: 1;">Verify</button>
+                    <button type="button" class="btn-ui btn-ui-sm" id="btn-drawer-restore-key">Restore key</button>
+                </div>
+            </div>
+        </div>
+    </aside>
 
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Bespoke Component 2 Modal: Full-Screen Film Story Viewer -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-story-viewer" id="postal-story-viewer" role="dialog" aria-modal="true">
+<!-- Story Viewer -->
+<div class="story-viewer-overlay" id="postal-story-viewer" role="dialog" aria-modal="true" aria-label="Story viewer">
     <div class="story-viewer-stage">
-        <!-- Segmented Ink-Tick Progress Bar -->
         <div class="story-progress-strip" id="story-progress-strip"></div>
-
         <div class="story-viewer-header">
-            <div>
-                <strong id="story-author-name" class="font-serif" style="font-size: 15px;">Author</strong>
-                <span id="story-created-time" class="mono-meta" style="margin-left: 8px; color: var(--paper-2);">Time</span>
+            <div style="display: flex; align-items: baseline; gap: 8px;">
+                <strong id="story-author-name" style="font-size: var(--text-15);"></strong>
+                <span id="story-created-time" class="mono-num" style="font-size: var(--text-12); color: #8B9792;"></span>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
-                <div id="story-owner-controls" style="display: none;">
-                    <span class="mono-meta" id="story-viewer-count-chip" style="background: rgba(0,0,0,0.5); padding: 2px 6px; color: #fff;">0 Viewers</span>
-                    <button class="postal-btn" id="story-delete-btn" style="padding: 2px 6px; margin-left: 6px;" title="Delete story">
-                        <svg class="postal-icon postal-icon-sm" style="stroke: var(--vermilion);"><use href="#icon-trash"></use></svg>
+                <div id="story-owner-controls" style="display: none; align-items: center; gap: 8px;">
+                    <span class="mono-num" id="story-viewer-count-chip" style="font-size: var(--text-12); color: #8B9792;">0 views</span>
+                    <button type="button" class="icon-btn icon-btn-sm" id="story-delete-btn" title="Delete story" aria-label="Delete story" style="color: #F1F4F2;">
+                        <svg class="icon icon-sm"><use href="#i-trash"></use></svg>
                     </button>
                 </div>
-                <button id="story-close-btn" class="postal-btn" style="padding: 2px 6px;" title="Close viewer (Esc)">
-                    <svg class="postal-icon postal-icon-sm"><use href="#icon-x"></use></svg>
+                <button type="button" id="story-close-btn" class="icon-btn icon-btn-sm" title="Close" aria-label="Close story viewer" style="color: #F1F4F2;">
+                    <svg class="icon icon-sm"><use href="#i-close"></use></svg>
                 </button>
             </div>
         </div>
-
-        <!-- Tap areas for left / right progression -->
         <div class="story-nav-tap left" id="story-tap-prev"></div>
         <div class="story-nav-tap right" id="story-tap-next"></div>
-
         <div class="story-content-body" id="story-viewer-body"></div>
     </div>
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Modal: Customs Clearance Fingerprint Verification (Bespoke Seal Component) -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-modal-backdrop" id="modal-customs-fingerprint">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
+<!-- Modal: Safety Fingerprint -->
+<div class="modal-backdrop-ui" id="modal-customs-fingerprint" role="dialog" aria-modal="true" aria-labelledby="fp-modal-title">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
             <div>
-                <span class="mono-meta">POSTAL CUSTOMS CLEARANCE</span>
-                <h3 class="name-heading" style="margin: 0; font-size: 18px;">Safety Number Fingerprint</h3>
+                <div class="fp-caption">End-to-end encryption</div>
+                <h3 class="display-heading display-24" id="fp-modal-title">Safety fingerprint</h3>
             </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-        <div class="postal-modal-body">
-            <p style="font-size: 13px; color: var(--ink-soft); margin-bottom: 16px;">
-                Verify this 60-digit customs safety number with <strong id="customs-partner-name" class="font-serif">recipient</strong> to guarantee that your correspondence cannot be intercepted or tampered with.
+        <div class="modal-body-ui">
+            <p class="text-soft" style="font-size: var(--text-14); margin: 0 0 var(--space-16);">
+                Compare these digits with <strong id="customs-partner-name" style="color: var(--text);"></strong> to confirm your chat is encrypted.
             </p>
-
-            <div class="customs-form-grid">
-                <div class="customs-header-row">
-                    <span class="mono-meta">DOCUMENT: ED25519-PARCEL-VERIFICATION</span>
-                    <span class="mono-meta" id="customs-status-stamp" style="color: var(--vermilion); font-weight: 700;">UNVERIFIED</span>
+            <div class="fp-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-12);">
+                    <span class="fp-caption">Fingerprint</span>
+                    <span id="customs-status-stamp" style="font-size: var(--text-12); font-weight: 600;">Not verified</span>
                 </div>
-
-                <div class="safety-blocks-grid" id="customs-blocks-grid"></div>
+                <div class="fp-grid" id="customs-blocks-grid"></div>
                 <div id="customs-safety-number-raw" style="display: none;"></div>
             </div>
         </div>
-        <div class="postal-modal-footer">
-            <button class="postal-btn" id="btn-copy-safety-number">
-                <svg class="postal-icon postal-icon-sm"><use href="#icon-copy"></use></svg>
-                <span>Copy Safety Number</span>
+        <div class="modal-footer-ui">
+            <button type="button" class="btn-ui btn-ui-sm" id="btn-copy-safety-number">
+                <svg class="icon icon-sm"><use href="#i-copy"></use></svg>
+                <span>Copy</span>
             </button>
-            <button class="postal-btn postal-btn-primary" id="btn-mark-verified">
-                <svg class="postal-icon postal-icon-sm"><use href="#icon-check"></use></svg>
-                <span>Mark as Verified</span>
+            <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-mark-verified">
+                <svg class="icon icon-sm"><use href="#i-check"></use></svg>
+                <span>Mark as verified</span>
             </button>
         </div>
     </div>
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Modal: Key Backup & Key Restore Stubs -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-modal-backdrop" id="modal-key-backup">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
-            <div>
-                <span class="mono-meta">CRYPTOGRAPHIC ARCHIVE</span>
-                <h3 class="name-heading" style="margin: 0; font-size: 18px;">Backup Postal Keys</h3>
-            </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+<!-- Modal: Key Backup -->
+<div class="modal-backdrop-ui" id="modal-key-backup" role="dialog" aria-modal="true">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
+            <h3 class="display-heading display-24">Back up keys</h3>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-        <div class="postal-modal-body">
-            <p style="font-size: 13px; color: var(--ink-soft); margin-bottom: 14px;">
-                Export an encrypted key bundle to restore your letters on another printing press or device.
+        <div class="modal-body-ui">
+            <p class="text-soft" style="font-size: var(--text-14); margin: 0 0 var(--space-16);">
+                Export an encrypted key bundle to read your messages on another device.
             </p>
-            <div style="margin-bottom: 12px;">
-                <label class="mono-meta">Passphrase</label>
-                <input type="password" id="backup-passphrase" class="postal-input" style="width: 100%;" placeholder="Minimum 6 characters" />
+            <div class="login-field" style="margin-bottom: var(--space-12);">
+                <label for="backup-passphrase" class="drawer-section-label" style="display: block;">Passphrase</label>
+                <input type="password" id="backup-passphrase" class="input-ui" placeholder="Minimum 6 characters">
             </div>
             <div>
-                <label class="mono-meta">Confirm Passphrase</label>
-                <input type="password" id="backup-passphrase-confirm" class="postal-input" style="width: 100%;" placeholder="Repeat passphrase" />
+                <label for="backup-passphrase-confirm" class="drawer-section-label" style="display: block;">Confirm passphrase</label>
+                <input type="password" id="backup-passphrase-confirm" class="input-ui" placeholder="Repeat passphrase">
             </div>
         </div>
-        <div class="postal-modal-footer">
-            <button class="postal-btn postal-btn-primary" id="btn-run-key-backup">Export & Download</button>
+        <div class="modal-footer-ui">
+            <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-run-key-backup">Export keys</button>
         </div>
     </div>
 </div>
 
-<div class="postal-modal-backdrop" id="modal-key-restore">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
-            <div>
-                <span class="mono-meta">CRYPTOGRAPHIC ARCHIVE</span>
-                <h3 class="name-heading" style="margin: 0; font-size: 18px;">Restore Postal Keys</h3>
-            </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+<!-- Modal: Key Restore -->
+<div class="modal-backdrop-ui" id="modal-key-restore" role="dialog" aria-modal="true">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
+            <h3 class="display-heading display-24">Restore keys</h3>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-        <div class="postal-modal-body">
-            <p style="font-size: 13px; color: var(--ink-soft); margin-bottom: 14px;">
-                Select your exported key backup file and enter your sealing passphrase.
+        <div class="modal-body-ui">
+            <p class="text-soft" style="font-size: var(--text-14); margin: 0 0 var(--space-16);">
+                Select your exported key file and enter your passphrase.
             </p>
-            <div style="margin-bottom: 12px;">
-                <label class="mono-meta">Key File (.json)</label>
-                <input type="file" id="restore-file-input" accept=".json" class="postal-input" style="width: 100%;" />
+            <div style="margin-bottom: var(--space-12);">
+                <label for="restore-file-input" class="drawer-section-label" style="display: block;">Key file (.json)</label>
+                <input type="file" id="restore-file-input" accept=".json" class="input-ui" style="padding-top: 9px;">
             </div>
             <div>
-                <label class="mono-meta">Passphrase</label>
-                <input type="password" id="restore-passphrase" class="postal-input" style="width: 100%;" placeholder="Enter passphrase" />
+                <label for="restore-passphrase" class="drawer-section-label" style="display: block;">Passphrase</label>
+                <input type="password" id="restore-passphrase" class="input-ui" placeholder="Enter passphrase">
             </div>
         </div>
-        <div class="postal-modal-footer">
-            <button class="postal-btn postal-btn-primary" id="btn-run-key-restore">Restore Keyring</button>
+        <div class="modal-footer-ui">
+            <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-run-key-restore">Restore</button>
         </div>
     </div>
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Modal: Create Story Dispatch -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-modal-backdrop" id="modal-create-story">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
-            <div>
-                <span class="mono-meta">NEW 24-HOUR DISPATCH</span>
-                <h3 class="name-heading" style="margin: 0; font-size: 18px;">Publish to Contact Sheet</h3>
-            </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+<!-- Modal: Create Story -->
+<div class="modal-backdrop-ui" id="modal-create-story" role="dialog" aria-modal="true">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
+            <h3 class="display-heading display-24">Add story</h3>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-
-        <div class="postal-tabs" id="create-story-type-tabs">
-            <button class="postal-tab-btn active" id="tab-story-text" data-type="text">Text Galley</button>
-            <button class="postal-tab-btn" id="tab-story-image" data-type="image">Photographic Plate</button>
+        <div class="tabs-bar" id="create-story-type-tabs">
+            <button type="button" class="tab-btn active" id="tab-story-text" data-type="text">Text</button>
+            <button type="button" class="tab-btn" id="tab-story-image" data-type="image">Photo</button>
         </div>
-
-        <div class="postal-modal-body">
-            <!-- Text Story Form -->
+        <div class="modal-body-ui">
             <div id="story-form-text-pane">
-                <div style="margin-bottom: 12px;">
-                    <label class="mono-meta">Dispatch Text</label>
-                    <textarea id="story-text-input" class="postal-input" style="width: 100%; height: 100px;" placeholder="Compose your thoughts for the 24-hour circular..."></textarea>
+                <div style="margin-bottom: var(--space-12);">
+                    <label for="story-text-input" class="drawer-section-label" style="display: block;">Text</label>
+                    <textarea id="story-text-input" class="input-ui" rows="4" placeholder="Share an update"></textarea>
                 </div>
-                <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                <div style="display: flex; gap: var(--space-12);">
                     <div style="flex: 1;">
-                        <label class="mono-meta">Editorial Section / Caption</label>
-                        <input type="text" id="story-text-caption" class="postal-input" style="width: 100%;" placeholder="e.g. From the Composing Room" />
+                        <label for="story-text-caption" class="drawer-section-label" style="display: block;">Caption</label>
+                        <input type="text" id="story-text-caption" class="input-ui" placeholder="Optional caption">
                     </div>
                     <div>
-                        <label class="mono-meta">Paper Color</label>
-                        <select id="story-bg-color" class="postal-input" style="height: 38px;">
-                            <option value="#2F4A3A">Postal Forest</option>
-                            <option value="#1F1B16">Printer's Ink</option>
-                            <option value="#6F6552">Soft Umber</option>
-                            <option value="#D9421C">Vermilion</option>
+                        <label for="story-bg-color" class="drawer-section-label" style="display: block;">Color</label>
+                        <select id="story-bg-color" class="input-ui">
+                            <option value="#141917">Graphite</option>
+                            <option value="#1C2220">Slate</option>
+                            <option value="#2D3633">Moss</option>
+                            <option value="#0C0F0E">Charcoal</option>
                         </select>
                     </div>
                 </div>
             </div>
-
-            <!-- Image Story Form (With 5MB client check) -->
             <div id="story-form-image-pane" style="display: none;">
-                <div style="margin-bottom: 12px;">
-                    <label class="mono-meta">Select Plate (Max 5 MB)</label>
-                    <input type="file" id="story-file-input" accept="image/*" class="postal-input" style="width: 100%;" />
+                <div style="margin-bottom: var(--space-12);">
+                    <label for="story-file-input" class="drawer-section-label" style="display: block;">Photo (max 5 MB)</label>
+                    <input type="file" id="story-file-input" accept="image/*" class="input-ui" style="padding-top: 9px;">
                 </div>
-                <div style="margin-bottom: 12px;">
-                    <img id="story-image-preview" src="" alt="Preview" style="display: none; max-width: 100%; max-height: 180px; border: 1px solid var(--ink);" />
-                </div>
+                <img id="story-image-preview" src="" alt="Story preview" style="display: none; max-width: 100%; max-height: 180px; border-radius: 12px; margin-bottom: var(--space-12);">
                 <div>
-                    <label class="mono-meta">Caption</label>
-                    <input type="text" id="story-image-caption" class="postal-input" style="width: 100%;" placeholder="Galley title or location" />
+                    <label for="story-image-caption" class="drawer-section-label" style="display: block;">Caption</label>
+                    <input type="text" id="story-image-caption" class="input-ui" placeholder="Optional caption">
                 </div>
             </div>
         </div>
-
-        <div class="postal-modal-footer">
-            <button class="postal-btn postal-btn-primary" id="btn-submit-story">Publish Dispatch</button>
+        <div class="modal-footer-ui">
+            <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-submit-story">Share story</button>
         </div>
     </div>
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Modal: Profile Editing (Canvas Square Crop) -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-modal-backdrop" id="modal-profile-edit">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
-            <div>
-                <span class="mono-meta">CORRESPONDENT PROFILE</span>
-                <h3 class="name-heading" style="margin: 0; font-size: 18px;">Edit Your Profile</h3>
-            </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+<!-- Modal: Edit Profile -->
+<div class="modal-backdrop-ui" id="modal-profile-edit" role="dialog" aria-modal="true">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
+            <h3 class="display-heading display-24">Edit profile</h3>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-        <div class="postal-modal-body">
-            <div style="display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px;">
-                <div class="user-avatar" style="width: 80px; height: 80px; font-size: 26px;">
-                    <img id="profile-crop-preview" src="" style="display: none;" alt="Avatar" />
+        <div class="modal-body-ui">
+            <div style="display: flex; gap: var(--space-16); align-items: center; margin-bottom: var(--space-16);">
+                <div class="avatar avatar-lg">
+                    <img id="profile-crop-preview" src="" style="display: none;" alt="Avatar">
                     <span>{{ request.user.username|slice:":2"|upper }}</span>
                 </div>
-                <div style="flex: 1;">
-                    <label class="mono-meta">Square Avatar Plate</label>
-                    <input type="file" id="avatar-file-input" accept="image/*" class="postal-input" style="width: 100%;" />
-                    <p class="mono-meta" style="font-size: 10px; margin-top: 4px;">Cropped to square 2px radius automatically via HTML5 canvas.</p>
+                <div style="flex: 1; min-width: 0;">
+                    <label for="avatar-file-input" class="drawer-section-label" style="display: block;">Avatar</label>
+                    <input type="file" id="avatar-file-input" accept="image/*" class="input-ui" style="padding-top: 9px;">
                 </div>
             </div>
-
-            <div style="margin-bottom: 12px;">
-                <label class="mono-meta">Display Name</label>
-                <input type="text" id="profile-edit-name" class="postal-input" style="width: 100%;" />
+            <div style="margin-bottom: var(--space-12);">
+                <label for="profile-edit-name" class="drawer-section-label" style="display: block;">Display name</label>
+                <input type="text" id="profile-edit-name" class="input-ui">
             </div>
-
-            <div style="margin-bottom: 12px;">
-                <label class="mono-meta">Biographical Notes</label>
-                <textarea id="profile-edit-bio" class="postal-input" style="width: 100%; height: 70px;"></textarea>
+            <div style="margin-bottom: var(--space-12);">
+                <label for="profile-edit-bio" class="drawer-section-label" style="display: block;">Bio</label>
+                <textarea id="profile-edit-bio" class="input-ui" rows="3"></textarea>
             </div>
-
-            <div style="display: flex; gap: 12px;">
+            <div style="display: flex; gap: var(--space-12);">
                 <div style="flex: 1;">
-                    <label class="mono-meta">Status</label>
-                    <select id="profile-edit-status" class="postal-input" style="width: 100%; height: 38px;">
-                        <option value="Available">Available for Letters</option>
-                        <option value="Busy">At the Typewriter (Busy)</option>
-                        <option value="Away">Away from Desk</option>
+                    <label for="profile-edit-status" class="drawer-section-label" style="display: block;">Status</label>
+                    <select id="profile-edit-status" class="input-ui">
+                        <option value="Available">Available</option>
+                        <option value="Busy">Busy</option>
+                        <option value="Away">Away</option>
                     </select>
                 </div>
                 <div style="flex: 2;">
-                    <label class="mono-meta">Current Activity</label>
-                    <input type="text" id="profile-edit-custom-status" class="postal-input" style="width: 100%;" placeholder="e.g. Setting type in composing room" />
+                    <label for="profile-edit-custom-status" class="drawer-section-label" style="display: block;">Note</label>
+                    <input type="text" id="profile-edit-custom-status" class="input-ui" placeholder="What are you up to">
                 </div>
             </div>
         </div>
-        <div class="postal-modal-footer">
-            <button class="postal-btn postal-btn-primary" id="btn-save-profile">Save Profile</button>
+        <div class="modal-footer-ui">
+            <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-save-profile">Save</button>
         </div>
     </div>
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Modal: Read-Only Other User Profile -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-modal-backdrop" id="modal-profile-view">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
+<!-- Modal: View Other Profile -->
+<div class="modal-backdrop-ui" id="modal-profile-view" role="dialog" aria-modal="true">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
             <div>
-                <span class="mono-meta">CORRESPONDENT DOSSIER</span>
-                <h3 class="name-heading" id="view-profile-name" style="margin: 0; font-size: 18px;">Correspondent</h3>
+                <h3 class="display-heading display-24" id="view-profile-name">Profile</h3>
+                <div id="view-profile-username" class="text-soft" style="font-size: var(--text-14);"></div>
             </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-        <div class="postal-modal-body">
-            <div class="mono-meta" id="view-profile-username" style="color: var(--postal); margin-bottom: 10px;">@username</div>
-            <blockquote id="view-profile-bio" style="font-style: italic; font-size: 13.5px; border-left: 2px solid var(--postal); margin: 0 0 16px; padding-left: 12px;">
-                Bio notes...
-            </blockquote>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-                <div class="border-rule" style="padding: 10px; background: var(--paper-2);">
-                    <div class="mono-meta">Status</div>
-                    <div id="view-profile-status" style="font-weight: 600;">Available</div>
+        <div class="modal-body-ui">
+            <p id="view-profile-bio" style="margin: 0 0 var(--space-16);"></p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12);">
+                <div class="fp-box">
+                    <div class="drawer-section-label">Status</div>
+                    <div id="view-profile-status" style="font-weight: 500;">Available</div>
                 </div>
-                <div class="border-rule" style="padding: 10px; background: var(--paper-2);">
-                    <div class="mono-meta">Last Dispatched</div>
-                    <div id="view-profile-last-seen" class="mono-meta">Recently</div>
+                <div class="fp-box">
+                    <div class="drawer-section-label">Last active</div>
+                    <div id="view-profile-last-seen" class="text-soft" style="font-size: var(--text-14);">Recently</div>
                 </div>
-            </div>
-            <div class="border-rule" style="padding: 10px; background: var(--paper-2);">
-                <div class="mono-meta">Public Safety Fingerprint</div>
-                <div id="view-profile-fingerprint" class="mono-meta" style="font-size: 11px;">84920 19382 74921 ...</div>
             </div>
         </div>
-        <div class="postal-modal-footer" style="justify-content: space-between;">
-            <button class="postal-btn postal-btn-vermilion" id="btn-unfriend-confirm">Remove Contact</button>
-            <button class="postal-btn btn-close-modal">Close</button>
+        <div class="modal-footer-ui" style="justify-content: space-between;">
+            <button type="button" class="btn-ui btn-ui-destructive btn-ui-sm" id="btn-unfriend-confirm">Remove friend</button>
+            <button type="button" class="btn-ui btn-ui-sm btn-close-modal">Close</button>
         </div>
     </div>
 </div>
 
-<!-- ----------------------------------------------------------------------- -->
-<!-- Modal: Settings & Push Notifications -->
-<!-- ----------------------------------------------------------------------- -->
-<div class="postal-modal-backdrop" id="modal-settings">
-    <div class="postal-modal-box">
-        <div class="postal-modal-header">
-            <div>
-                <span class="mono-meta">PREFERENCES & DISPATCH</span>
-                <h3 class="name-heading" style="margin: 0; font-size: 18px;">Postal Settings</h3>
-            </div>
-            <button class="btn-close-modal" style="background: none; border: none; cursor: pointer;">
-                <svg class="postal-icon"><use href="#icon-x"></use></svg>
+<!-- Modal: Settings -->
+<div class="modal-backdrop-ui" id="modal-settings" role="dialog" aria-modal="true">
+    <div class="modal-box-ui">
+        <div class="modal-header-ui">
+            <h3 class="display-heading display-24">Settings</h3>
+            <button type="button" class="icon-btn icon-btn-sm btn-close-modal" aria-label="Close">
+                <svg class="icon icon-sm"><use href="#i-close"></use></svg>
             </button>
         </div>
-        <div class="postal-modal-body">
-            <div class="border-b-rule" style="padding-bottom: 14px; margin-bottom: 16px;">
+        <div class="modal-body-ui">
+            <div style="border-bottom: 1px solid var(--line); padding-bottom: var(--space-16); margin-bottom: var(--space-16);">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <strong style="font-size: 14px;">Push Notifications</strong>
-                        <div class="mono-meta" id="push-status-label" style="font-size: 11px;">Desktop & Mobile Dispatches</div>
+                        <div style="font-weight: 600;">Desktop notifications</div>
+                        <div id="push-status-label" class="text-soft" style="font-size: var(--text-12);">Off</div>
                     </div>
-                    <label style="cursor: pointer;">
-                        <input type="checkbox" id="push-notification-toggle" style="transform: scale(1.3);" />
-                    </label>
+                    <input type="checkbox" id="push-notification-toggle" aria-label="Toggle desktop notifications">
                 </div>
-                <p style="font-size: 12px; color: var(--ink-soft); margin-top: 6px;">
-                    Receive telegram banners when incoming letters arrive while away from the printing desk.
+                <p class="text-soft" style="font-size: var(--text-14); margin: var(--space-8) 0 0;">
+                    Get notified when new messages arrive while the tab is in the background.
                 </p>
             </div>
-
-            <div style="margin-bottom: 14px;">
-                <strong style="font-size: 14px;">Cryptographic Key Management</strong>
-                <p style="font-size: 12px; color: var(--ink-soft); margin-top: 4px;">
-                    Export your private key bundle or restore your keys to decrypt sealed archives.
+            <div>
+                <div style="font-weight: 600;">Encryption keys</div>
+                <p class="text-soft" style="font-size: var(--text-14); margin: var(--space-4) 0 var(--space-12);">
+                    Back up your keys or restore them from a file on another device.
                 </p>
-                <div style="display: flex; gap: 10px; margin-top: 8px;">
-                    <button class="postal-btn" id="btn-e2ee-backup">
-                        <svg class="postal-icon postal-icon-sm"><use href="#icon-download"></use></svg>
-                        <span>Backup Keys</span>
+                <div style="display: flex; gap: var(--space-12);">
+                    <button type="button" class="btn-ui btn-ui-sm" id="btn-e2ee-backup">
+                        <svg class="icon icon-sm"><use href="#i-download"></use></svg>
+                        <span>Back up</span>
                     </button>
-                    <button class="postal-btn" id="btn-e2ee-restore">
-                        <svg class="postal-icon postal-icon-sm"><use href="#icon-upload"></use></svg>
-                        <span>Restore Keys</span>
+                    <button type="button" class="btn-ui btn-ui-sm" id="btn-e2ee-restore">
+                        <svg class="icon icon-sm"><use href="#i-upload"></use></svg>
+                        <span>Restore</span>
                     </button>
                 </div>
             </div>
         </div>
-        <div class="postal-modal-footer">
-            <button class="postal-btn btn-close-modal">Done</button>
+        <div class="modal-footer-ui">
+            <button type="button" class="btn-ui btn-ui-sm btn-close-modal">Done</button>
         </div>
     </div>
 </div>
 
-<!-- Pass Django context variables into frontend script -->
 <script>
     let sessionKey = '{{ request.session.session_key }}';
     let currentUser = '{{ request.user.username }}';
@@ -697,5 +514,5 @@
 </script>
 <script src="{% static 'js/app.js' %}"></script>
 <script src="{% static 'js/chat_editorial.js' %}"></script>
-
+<script type="module" src="{% static 'js/fx/main.js' %}"></script>
 {% endblock %}

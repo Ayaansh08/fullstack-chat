@@ -32,7 +32,7 @@ A full-stack, person-to-person chat application built using **Python, Django, HT
 - **24-Hour Ephemeral Stories (`stories`):** Dispatches/stories with automatic 24-hour expiration (`expires_at__gt=now()`), image or text+color, viewer tracking, friend-only visibility, and `purge_expired_stories` command.
 - **End-to-End Encryption (`e2ee`):** Web Crypto API ECDH P-256 key exchange, AES-GCM-256 message encryption, PBKDF2 passphrase key backup/restore, safety numbers, and zero-knowledge storage on the server.
 - **Platform Services & Analytics (`platform`):** Atomic unread tracking with `select_for_update()`, Web Push notification support via `pywebpush`, metadata event tracking (`ActivityEvent`), and staff-only "Broadsheet" editorial analytics dashboard (`/dashboard/`).
-- **Editorial Postal Aesthetic:** Bespoke letterpress and postal-correspondence motif with Fraunces / Instrument Sans / JetBrains Mono typography, custom wax-seal encryption indicator, contact sheet story row, and newspaper front-page dashboard.
+- **Mist & Citron UI:** Apple-inspired product minimalism with `Bricolage Grotesque`, `Figtree`, and `Geist Mono` typography, light/dark themes, inline SVG icon sprite, and dependency-free motion effects inspired by [reactbits.dev](https://reactbits.dev).
 
 ---
 

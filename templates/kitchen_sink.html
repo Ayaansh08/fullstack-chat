@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}UI Kitchen Sink{% endblock %}
+
+{% block main %}
+<div style="max-width: 1120px; margin: 0 auto; padding: var(--space-48) var(--space-24); min-height: 100dvh; overflow-y: auto;">
+
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-16); padding-bottom: var(--space-24); border-bottom: 1px solid var(--line); margin-bottom: var(--space-32);">
+        <div>
+            <div class="text-soft" style="font-size: var(--text-14); margin-bottom: var(--space-8);">Mist &amp; Citron Design System</div>
+            <h1 class="display-heading display-40" data-fx-blur>UI Kitchen Sink</h1>
+        </div>
+        <div style="display: flex; gap: var(--space-12);">
+            <button type="button" class="btn-ui btn-ui-sm" id="ks-theme-toggle">
+                <svg class="icon icon-sm"><use href="#i-moon"></use></svg>
+                <span>Toggle theme</span>
+            </button>
+            <a href="{% url 'home' %}" class="btn-ui btn-ui-primary btn-ui-sm" data-fx-magnet>Back to chats</a>
+        </div>
+    </header>
+
+    <!-- 1. Color Tokens -->
+    <section style="margin-bottom: var(--space-48);">
+        <h2 class="display-heading display-24" style="margin-bottom: var(--space-16);">Color tokens</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-16);">
+            <div class="dash-panel fx-spotlight"><div style="height: 40px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px;"></div><strong>--bg</strong></div>
+            <div class="dash-panel fx-spotlight"><div style="height: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px;"></div><strong>--surface</strong></div>
+            <div class="dash-panel fx-spotlight"><div style="height: 40px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px;"></div><strong>--surface-2</strong></div>
+            <div class="dash-panel fx-spotlight"><div style="height: 40px; background: var(--primary); border-radius: 8px; margin-bottom: 8px;"></div><strong>--primary</strong></div>
+            <div class="dash-panel fx-spotlight"><div style="height: 40px; background: var(--alert); border-radius: 8px; margin-bottom: 8px;"></div><strong>--alert</strong></div>
+            <div class="dash-panel fx-spotlight"><div style="height: 40px; background: var(--text); border-radius: 8px; margin-bottom: 8px;"></div><strong>--text</strong></div>
+        </div>
+    </section>
+
+    <!-- 2. Icons -->
+    <section style="margin-bottom: var(--space-48);">
+        <h2 class="display-heading display-24" style="margin-bottom: var(--space-16);">Icons</h2>
+        <div class="dash-panel" style="display: flex; flex-wrap: wrap; gap: var(--space-16); align-items: center;">
+            <svg class="icon icon-lg"><use href="#i-chat"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-people"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-stories"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-chart"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-sun"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-moon"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-gear"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-send-arrow"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-lock"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-info"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-close"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-check"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-check-double"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-search"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-plus"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-back"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-bell"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-user"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-image"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-trash"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-key"></use></svg>
+            <svg class="icon icon-lg"><use href="#i-more-horizontal"></use></svg>
+        </div>
+    </section>
+
+    <!-- 3. Buttons & Encryption Tag -->
+    <section style="margin-bottom: var(--space-48);">
+        <h2 class="display-heading display-24" style="margin-bottom: var(--space-16);">Buttons &amp; states</h2>
+        <div class="dash-panel" style="display: flex; flex-wrap: wrap; gap: var(--space-16); align-items: center;">
+            <button type="button" class="btn-ui btn-ui-primary" data-fx-magnet>Primary action</button>
+            <button type="button" class="btn-ui">Secondary</button>
+            <button type="button" class="btn-ui btn-ui-destructive">Remove friend</button>
+            {% include 'ui/encryption_tag.html' with status_label="Encrypted" %}
+            {% include 'ui/loading.html' with label="Loading..." %}
+        </div>
+    </section>
+
+    <!-- 4. Chat Rows, Bubbles & Stories -->
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-24); margin-bottom: var(--space-48);">
+        <div class="dash-panel" style="padding: 0; overflow: hidden;">
+            <div style="padding: var(--space-16) var(--space-24); border-bottom: 1px solid var(--line); font-weight: 600;">Chat rows</div>
+            <div class="list-row active">
+                <div class="avatar">AL</div>
+                <div class="list-row-main">
+                    <div class="list-row-top">
+                        <span class="list-row-name">Alice</span>
+                        <span class="list-row-time">2:14 PM</span>
+                    </div>
+                    <div class="list-row-bottom">
+                        <span class="list-row-preview"><svg class="icon icon-xs"><use href="#i-lock"></use></svg><span>Encrypted message</span></span>
+                        <span class="unread-pill">2</span>
+                    </div>
+                </div>
+            </div>
+            <div class="list-row">
+                <div class="avatar">BO</div>
+                <div class="list-row-main">
+                    <div class="list-row-top">
+                        <span class="list-row-name">Bob</span>
+                        <span class="list-row-time">Yesterday</span>
+                    </div>
+                    <div class="list-row-bottom">
+                        <span class="list-row-preview">See you tomorrow</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-panel" style="display: flex; flex-direction: column; gap: var(--space-8);">
+            <div style="font-weight: 600; margin-bottom: var(--space-8);">Message bubbles</div>
+            <div class="day-separator">Today</div>
+            <div class="msg-row received is-run-start">
+                <div class="msg-bubble">Hey, did the key exchange finish?</div>
+                <div class="msg-meta"><span>2:10 PM</span><svg class="icon icon-xs"><use href="#i-lock"></use></svg></div>
+            </div>
+            <div class="msg-row sent is-run-start">
+                <div class="msg-bubble">Yes, all set.</div>
+                <div class="msg-meta"><span>2:11 PM</span><svg class="icon icon-xs"><use href="#i-check-double"></use></svg><svg class="icon icon-xs"><use href="#i-lock"></use></svg></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Stories & Empty State -->
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-24);">
+        <div class="dash-panel">
+            <div style="font-weight: 600; margin-bottom: var(--space-16);">Story tiles</div>
+            <div style="display: flex; gap: var(--space-12);">
+                <button type="button" class="story-tile is-self fx-spotlight">
+                    <span class="story-tile-frame"><svg class="icon icon-lg"><use href="#i-plus"></use></svg></span>
+                    <span class="story-tile-label">Add story</span>
+                </button>
+                <button type="button" class="story-tile unseen fx-spotlight">
+                    <span class="story-tile-frame"><span class="story-tile-inner" style="background: #141917; color: #F1F4F2;">Hello</span></span>
+                    <span class="story-tile-label">Alice</span>
+                </button>
+                <button type="button" class="story-tile seen fx-spotlight">
+                    <span class="story-tile-frame"><span class="story-tile-inner" style="background: var(--surface-2); color: var(--text);">Note</span></span>
+                    <span class="story-tile-label">Bob</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="dash-panel">
+            {% include 'ui/empty_state.html' with title="No friends yet" subtitle="Find someone to start a conversation." action_label="Find people" %}
+        </div>
+    </section>
+
+</div>
+
+<script>
+document.getElementById('ks-theme-toggle').addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('app_theme', next); } catch (e) {}
+});
+</script>
+<script type="module" src="{% static 'js/fx/main.js' %}"></script>
+{% endblock %}

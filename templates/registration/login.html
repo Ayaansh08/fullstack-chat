@@ -1,47 +1,88 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Log In{% endblock %}
+{% block title %}Log in{% endblock %}
 
 {% block head %}
-    <link rel="stylesheet" href="{% static 'css/login.css' %}" type="text/css"/>
+<link rel="stylesheet" href="{% static 'css/login.css' %}">
 {% endblock %}
 
 {% block main %}
-    <div class="container">
+<div class="login-shell">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-blob ambient-blob--primary"></div>
+        <div class="ambient-blob ambient-blob--alert"></div>
+        <div class="ambient-blob ambient-blob--surface"></div>
+    </div>
 
-        <form class="form-signin" method="post">
+    <section class="login-hero">
+        <div class="login-brand-row">
+            <div class="rail-brand" aria-hidden="true">
+                <svg class="icon icon-sm"><use href="#i-chat"></use></svg>
+            </div>
+            <button type="button" class="icon-btn" id="login-theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+                <svg class="icon" id="login-theme-icon"><use href="#i-moon"></use></svg>
+            </button>
+        </div>
+
+        <div class="login-headline-wrap">
+            <h1 class="display-heading display-40" data-fx-blur>Messages that stay between you.</h1>
+            <p class="login-subtitle">End-to-end encrypted conversations, 24-hour stories, and quiet focus.</p>
+        </div>
+    </section>
+
+    <section class="login-form-pane">
+        <form class="login-sheet fx-spotlight" method="post" novalidate>
             {% csrf_token %}
-
-            <h2 class="form-signin-heading">Please log in</h2>
-
-            <br>
+            <h2 class="display-heading display-24" style="margin-bottom: var(--space-8);">Sign in</h2>
+            <p class="text-soft" style="font-size: var(--text-14); margin: 0 0 var(--space-24);">Enter your account details to continue.</p>
 
             {% if form.errors %}
-                <div class="span3 alert alert-danger">
-                    <h4>Error!</h4>
-                    Please enter a correct username and password. Fields
-                    are case-sensitive.
-                </div>
+            <div class="login-error" role="alert">
+                <svg class="icon icon-sm text-alert" style="margin-top: 2px;"><use href="#i-alert"></use></svg>
+                <span>Enter a valid username and password. Both fields are case-sensitive.</span>
+            </div>
             {% endif %}
 
-            <label for="username" class="sr-only">Username</label>
-            <input type="text" id="username" class="form-control"
-                   name="username" placeholder="Username"
-                   value="{{ form.username.value|default_if_none:"" }}"
-                   required autofocus>
+            <div class="login-field">
+                <label for="username" class="login-label">Username</label>
+                <input type="text" id="username" class="input-ui" name="username"
+                       placeholder="Your username"
+                       value="{{ form.username.value|default_if_none:'' }}"
+                       autocomplete="username" required autofocus>
+            </div>
 
-            <label for="password" class="sr-only">Password</label>
-            <input type="password" id="password" class="form-control"
-                   name="password" placeholder="Password" required>
+            <div class="login-field" style="margin-bottom: var(--space-24);">
+                <label for="password" class="login-label">Password</label>
+                <input type="password" id="password" class="input-ui" name="password"
+                       placeholder="Your password"
+                       autocomplete="current-password" required>
+            </div>
 
-            <br>
-
-            <button class="btn btn-lg btn-primary btn-block" type="submit">
-                Log In
-            </button>
-
+            <button class="btn-ui btn-ui-primary" style="width: 100%;" type="submit">Log in</button>
         </form>
+    </section>
+</div>
 
-    </div> <!-- /container -->
+<script>
+(function () {
+    var btn = document.getElementById('login-theme-toggle');
+    var iconUse = document.querySelector('#login-theme-icon use');
+    function syncIcon() {
+        var t = document.documentElement.getAttribute('data-theme') || 'light';
+        if (iconUse) iconUse.setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
+    }
+    syncIcon();
+    if (btn) {
+        btn.addEventListener('click', function () {
+            var cur = document.documentElement.getAttribute('data-theme') || 'light';
+            var next = cur === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('app_theme', next); } catch (e) {}
+            syncIcon();
+        });
+    }
+})();
+</script>
+<script type="module" src="{% static 'js/fx/main.js' %}"></script>
 {% endblock %}

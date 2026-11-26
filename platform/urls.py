@@ -6,4 +6,5 @@ urlpatterns = [
     path('unread/mark-read/', views.MarkConversationReadView.as_view(), name='platform-mark-read'),
     path('push/', views.PushSettingsView.as_view(), name='platform-push'),
     path('dashboard/', views.DashboardAnalyticsAPIView.as_view(), name='platform-dashboard-api'),
+    path('dashboard/export/', views.DashboardCSVExportView.as_view(), name='platform-dashboard-export'),
 ]

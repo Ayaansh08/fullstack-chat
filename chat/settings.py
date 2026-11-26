@@ -64,7 +64,7 @@ ROOT_URLCONF = 'chat.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [join(BASE_DIR, 'templates')],
+        'DIRS': [join(BASE_DIR, 'templates'), join(BASE_DIR, 'ui', 'templates')],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

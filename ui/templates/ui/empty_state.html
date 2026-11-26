@@ -1,0 +1,7 @@
+<div class="empty-inline-state">
+    <div class="display-heading display-24">{{ title }}</div>
+    <p>{{ subtitle }}</p>
+    {% if action_label %}
+    <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" {% if action_id %}id="{{ action_id }}"{% endif %}>{{ action_label }}</button>
+    {% endif %}
+</div>

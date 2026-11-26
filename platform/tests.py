@@ -12,7 +12,7 @@ from platform.events import track
 class PlatformTestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.staff_user = User.objects.create_user(username='editor_in_chief', password='password123', is_staff=True)
+        self.staff_user = User.objects.create_superuser(username='editor_in_chief', password='password123', email='editor@example.com')
         self.alice = User.objects.create_user(username='alice', password='password123')
         self.bob = User.objects.create_user(username='bob', password='password123')
 
@@ -100,9 +100,90 @@ class PlatformTestCase(TestCase):
         self.client.force_login(self.staff_user)
         resp = self.client.get('/dashboard/')
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertIn('Broadsheet', resp.content.decode('utf-8'))
+        self.assertIn('Dashboard', resp.content.decode('utf-8'))
 
-        # Non-staff user gets 403 / redirect
+        # Non-staff user gets 403
         self.client.force_login(self.alice)
         resp_non_staff = self.client.get('/dashboard/')
-        self.assertNotEqual(resp_non_staff.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_non_staff.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_dashboard_empty_and_populated_data(self):
+        self.client.force_authenticate(user=self.staff_user)
+        # Empty custom range in the past returns zeros without error
+        resp_empty = self.client.get('/api/v1/platform/dashboard/?period=custom&start=2020-01-01&end=2020-01-07')
+        self.assertEqual(resp_empty.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_empty.data['kpis']['total_messages'], 0)
+        self.assertEqual(resp_empty.data['kpis']['total_stories'], 0)
+        self.assertEqual(resp_empty.data['top_active_users'], [])
+
+        # Populated range
+        MessageModel.objects.create(user=self.alice, recipient=self.bob, body='Hello')
+        resp_pop = self.client.get('/api/v1/platform/dashboard/?period=7d&refresh=1')
+        self.assertEqual(resp_pop.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(resp_pop.data['kpis']['total_messages'], 1)
+        self.assertIn('messages_timeline', resp_pop.data)
+
+    def test_dashboard_csv_export(self):
+        self.client.force_authenticate(user=self.alice)
+        resp_forbidden = self.client.get('/api/v1/platform/dashboard/export/')
+        self.assertEqual(resp_forbidden.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.staff_user)
+        resp_ok = self.client.get('/api/v1/platform/dashboard/export/?period=30d')
+        self.assertEqual(resp_ok.status_code, status.HTTP_200_OK)
+        self.assertTrue(resp_ok['Content-Type'].startswith('text/csv'))
+        self.assertIn('attachment; filename="analytics-', resp_ok['Content-Disposition'])
+
+    def test_all_svg_use_ids_exist_in_sprite(self):
+        import re
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
+        sprite_text = (root / 'templates' / 'icons.html').read_text(encoding='utf-8')
+        defined_ids = set(re.findall(r'<symbol\s+id="([^"]+)"', sprite_text))
+
+        search_dirs = [root / 'templates', root / 'ui' / 'templates', root / 'static' / 'js']
+        missing = []
+        for d in search_dirs:
+            if not d.exists():
+                continue
+            for f in d.rglob('*'):
+                if f.suffix in ('.html', '.js'):
+                    content = f.read_text(encoding='utf-8')
+                    for ref in re.findall(r'<use\s+href="#([^"]+)"', content):
+                        if ref not in defined_ids:
+                            missing.append((str(f.relative_to(root)), ref))
+        self.assertEqual(missing, [], f"Missing SVG sprite IDs: {missing}")
+
+    def test_admin_models_registered_and_accessible(self):
+        self.client.force_login(self.staff_user)
+        admin_urls = [
+            '/admin/',
+            '/admin/auth/user/',
+            '/admin/core/messagemodel/',
+            '/admin/accounts_social/profile/',
+            '/admin/accounts_social/friendship/',
+            '/admin/e2ee/userpublickey/',
+            '/admin/platform/pushsubscription/',
+            '/admin/platform/conversationreadstate/',
+            '/admin/platform/activityevent/',
+            '/admin/stories/story/',
+            '/admin/stories/storyview/',
+        ]
+        for url in admin_urls:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, f"Admin URL {url} failed with {r.status_code}")
+
+    def test_ui_kitchen_sink_view(self):
+        from django.test import override_settings
+        from django.urls import clear_url_caches
+        import importlib
+        import chat.urls
+        self.client.force_login(self.alice)
+        with override_settings(DEBUG=True):
+            importlib.reload(chat.urls)
+            clear_url_caches()
+            resp = self.client.get('/ui/kitchen-sink/')
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn('UI Kitchen Sink', resp.content.decode('utf-8'))
+        importlib.reload(chat.urls)
+        clear_url_caches()

@@ -2,8 +2,15 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{{ title }} | {% trans 'Chat' %}{% endblock %}
+{% block title %}{{ title }} | {% trans 'Admin' %}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
 
 {% block branding %}
-    <h1 id="site-name">{% trans 'Chat' %}</h1>
+    <h1 id="site-name">
+        <a href="{% url 'admin:index' %}">{% trans 'Django Chat Administration' %}</a>
+    </h1>
 {% endblock %}

@@ -1,202 +1,405 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}The Broadsheet & Dispatch — Staff Analytics Gazette{% endblock %}
+{% block title %}Dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
+        onerror="window.__chartCdnFailed=true;"></script>
+<script>
+if (typeof window.Chart === 'undefined') {
+    document.write('<script src="{% static "js/chart.min.js" %}"><\/script>');
+}
+</script>
+{% endblock %}
 
 {% block main %}
-<div class="broadsheet-wrapper" style="max-width: 1200px; margin: 0 auto; padding: 32px 24px;">
-    
-    <header class="broadsheet-masthead">
-        <div class="mono-meta" style="letter-spacing: 0.25em; margin-bottom: 6px;">STAFF STATISTICAL GAZETTE & PRIVATE CIRCULAR</div>
-        <h1 class="broadsheet-title">The Dispatch & Broadsheet</h1>
-        <div class="broadsheet-dateline">
-            <span id="standalone-broadsheet-dateline">VOL. CXXIV ... No. 42,891 — SATURDAY, NOVEMBER 21, 2026 — TWO SHILLINGS</span>
-            <span>STAFF EDITION</span>
-        </div>
-    </header>
+<div class="app-shell app-shell--dashboard">
 
-    <!-- Filter & Action Controls -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-        <div style="display: flex; gap: 8px;">
-            <button class="postal-btn active" data-period="7d">7 Days</button>
-            <button class="postal-btn" data-period="30d">30 Days</button>
-            <button class="postal-btn" data-period="90d">Quarterly</button>
-        </div>
-        <div style="display: flex; gap: 10px;">
-            <button class="postal-btn postal-btn-primary" id="btn-standalone-export-csv">
-                <svg class="postal-icon postal-icon-sm"><use href="#icon-download"></use></svg>
-                <span>Export CSV Ledger</span>
-            </button>
-            <a href="{% url 'home' %}" class="postal-btn">
-                <svg class="postal-icon postal-icon-sm"><use href="#icon-envelope"></use></svg>
-                <span>Return to Letters</span>
-            </a>
-        </div>
-    </div>
+    {% include 'ui/rail.html' with active_nav='dashboard' %}
 
-    <!-- Editorial KPI Numerals -->
-    <div class="broadsheet-kpi-row">
-        <div class="broadsheet-kpi-cell">
-            <div class="mono-meta">Registered Authors</div>
-            <div class="kpi-numeral" id="standalone-kpi-users">1,420</div>
-            <div class="mono-meta" style="color: var(--postal);">+14% this fortnight</div>
-        </div>
-        <div class="broadsheet-kpi-cell">
-            <div class="mono-meta">Live WebSockets</div>
-            <div class="kpi-numeral" id="standalone-kpi-sockets">87</div>
-            <div class="mono-meta" style="color: var(--postal);">Active channels</div>
-        </div>
-        <div class="broadsheet-kpi-cell">
-            <div class="mono-meta">Acceptance Rate</div>
-            <div class="kpi-numeral" id="standalone-kpi-acceptance">88.4%</div>
-            <div class="mono-meta">Mutual correspondence</div>
-        </div>
-        <div class="broadsheet-kpi-cell">
-            <div class="mono-meta">E2EE Verified Seals</div>
-            <div class="kpi-numeral" id="standalone-kpi-verified">76.2%</div>
-            <div class="mono-meta">Customs cleared</div>
-        </div>
-    </div>
+    <main class="app-dashboard-pane" aria-label="Staff analytics dashboard">
+        <div class="dashboard-container">
 
-    <!-- Charts Grid (Editorial Palette: Postal, Vermilion, Ink, Paper) -->
-    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 28px;">
-        <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink);">
-            <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                FIGURE I. — NEW REGISTRATIONS & SUBSCRIBERS
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="display-heading display-40" data-fx-blur>Dashboard</h1>
+                    <p class="text-soft" id="dash-subtitle" style="font-size: var(--text-14); margin: var(--space-8) 0 0;">
+                        Last 30 days. Updated just now.
+                    </p>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12);">
+                    <div class="segmented-control" role="group" aria-label="Date range">
+                        <button type="button" class="seg-btn" data-period="7d">7</button>
+                        <button type="button" class="seg-btn active" data-period="30d">30</button>
+                        <button type="button" class="seg-btn" data-period="90d">90</button>
+                        <button type="button" class="seg-btn" data-period="custom">Custom</button>
+                    </div>
+                    <div id="custom-date-inputs" style="display: none; align-items: center; gap: var(--space-8);">
+                        <input type="date" id="dash-start-date" class="input-ui" style="height: 36px; width: auto;" aria-label="Start date">
+                        <input type="date" id="dash-end-date" class="input-ui" style="height: 36px; width: auto;" aria-label="End date">
+                        <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btn-apply-custom-range">Apply</button>
+                    </div>
+                    <a href="/api/v1/platform/dashboard/export/?period=30d" class="btn-ui btn-ui-sm" id="btn-export-csv">
+                        <svg class="icon icon-sm"><use href="#i-download"></use></svg>
+                        <span>Export CSV</span>
+                    </a>
+                </div>
+            </header>
+
+            <div id="dash-error" class="chat-error-bar" style="margin: 0 0 var(--space-24); display: none;" role="alert">
+                <svg class="icon icon-sm text-alert"><use href="#i-alert"></use></svg>
+                <span id="dash-error-text"></span>
             </div>
-            <div style="height: 220px; position: relative;">
-                <canvas id="standalone-chart-signups" style="width: 100%; height: 100%;"></canvas>
-            </div>
-        </div>
 
-        <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink);">
-            <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-                FIGURE II. — DISPATCH CLASSIFICATION
-            </div>
-            <div style="height: 220px; position: relative;">
-                <canvas id="standalone-chart-messages" style="width: 100%; height: 100%;"></canvas>
-            </div>
-        </div>
-    </div>
+            <!-- KPI Band -->
+            <section class="kpi-band" aria-label="Key metrics">
+                <div class="kpi-cell">
+                    <div class="kpi-label">Users</div>
+                    <div class="kpi-value" id="kpi-users" data-fx-countup data-target="0">0</div>
+                    <div class="kpi-delta"><svg class="icon icon-xs"><use href="#i-arrow-up-right"></use></svg><span class="mono-num">Registered</span></div>
+                </div>
+                <div class="kpi-cell">
+                    <div class="kpi-label">Live connections</div>
+                    <div class="kpi-value" id="kpi-live" data-fx-countup data-target="0">0</div>
+                    <div class="kpi-delta"><svg class="icon icon-xs"><use href="#i-arrow-up-right"></use></svg><span class="mono-num">WebSockets</span></div>
+                </div>
+                <div class="kpi-cell">
+                    <div class="kpi-label">Messages</div>
+                    <div class="kpi-value" id="kpi-messages" data-fx-countup data-target="0">0</div>
+                    <div class="kpi-delta"><svg class="icon icon-xs"><use href="#i-arrow-up-right"></use></svg><span class="mono-num">In range</span></div>
+                </div>
+                <div class="kpi-cell">
+                    <div class="kpi-label">Friend accept rate</div>
+                    <div class="kpi-value" id="kpi-accept" data-fx-countup data-target="0" data-suffix="%">0%</div>
+                    <div class="kpi-delta"><svg class="icon icon-xs"><use href="#i-arrow-up-right"></use></svg><span class="mono-num">Mutual</span></div>
+                </div>
+                <div class="kpi-cell">
+                    <div class="kpi-label">Stories</div>
+                    <div class="kpi-value" id="kpi-stories" data-fx-countup data-target="0">0</div>
+                    <div class="kpi-delta"><svg class="icon icon-xs"><use href="#i-arrow-up-right"></use></svg><span class="mono-num">Posted</span></div>
+                </div>
+            </section>
 
-    <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 28px;">
-        <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-            FIGURE III. — 24-HOUR STORY DISPATCH VOLUMES
-        </div>
-        <div style="height: 180px; position: relative;">
-            <canvas id="standalone-chart-stories" style="width: 100%; height: 100%;"></canvas>
-        </div>
-    </div>
+            <!-- Row 1: Signups (8) + Heatmap (4) -->
+            <section class="dashboard-grid">
+                <div class="dash-panel fx-spotlight col-span-8">
+                    <h2 class="dash-panel-title">New signups</h2>
+                    <div class="chart-wrap">
+                        <canvas id="chart-signups"></canvas>
+                    </div>
+                </div>
 
-    <!-- Letterpress Heatmap -->
-    <div class="border-ink" style="padding: 18px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 28px;">
-        <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-            FIGURE IV. — HOURLY CORRESPONDENCE INTENSITY (LETTERPRESS HEATMAP)
-        </div>
-        <div id="standalone-heatmap-grid" class="letterpress-heatmap"></div>
-    </div>
+                <div class="dash-panel fx-spotlight col-span-4">
+                    <h2 class="dash-panel-title">Activity by hour</h2>
+                    <div id="dash-heatmap" class="heatmap-grid"></div>
+                    <div class="heatmap-legend">
+                        <span>Less</span>
+                        <span class="heatmap-cell" style="width: 12px; height: 12px; background: var(--surface-2);"></span>
+                        <span class="heatmap-cell" style="width: 12px; height: 12px; background: rgba(214, 242, 61, 0.35);"></span>
+                        <span class="heatmap-cell" style="width: 12px; height: 12px; background: rgba(214, 242, 61, 0.7);"></span>
+                        <span class="heatmap-cell" style="width: 12px; height: 12px; background: var(--primary);"></span>
+                        <span>More</span>
+                    </div>
+                </div>
+            </section>
 
-    <!-- Top Authors Table -->
-    <div class="border-ink" style="padding: 18px; background: var(--paper-2); box-shadow: 3px 3px 0 var(--ink); margin-bottom: 40px;">
-        <div class="mono-meta" style="margin-bottom: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 6px;">
-            TABLE I. — MOST PROLIFIC AUTHORS & CORRESPONDENTS
-        </div>
-        <table class="broadsheet-table">
-            <thead>
-                <tr>
-                    <th>Rank</th>
-                    <th>Author</th>
-                    <th>Letters Sent</th>
-                    <th>Stories Published</th>
-                    <th>Last Activity</th>
-                </tr>
-            </thead>
-            <tbody id="standalone-top-users-body"></tbody>
-        </table>
-    </div>
+            <!-- Row 2: Messages per day (7) + Doughnut (5) -->
+            <section class="dashboard-grid">
+                <div class="dash-panel fx-spotlight col-span-7">
+                    <h2 class="dash-panel-title">Messages per day</h2>
+                    <div class="chart-wrap">
+                        <canvas id="chart-messages-bar"></canvas>
+                    </div>
+                </div>
 
+                <div class="dash-panel fx-spotlight col-span-5">
+                    <h2 class="dash-panel-title">Traffic breakdown</h2>
+                    <div class="doughnut-layout">
+                        <div class="doughnut-canvas-wrap">
+                            <canvas id="chart-breakdown"></canvas>
+                        </div>
+                        <div class="doughnut-legend" id="doughnut-legend"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Row 3: Top Users Table -->
+            <section class="dashboard-grid">
+                <div class="dash-panel fx-spotlight col-span-12">
+                    <h2 class="dash-panel-title">Top active users</h2>
+                    <div style="overflow-x: auto;">
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th class="num-col">Messages</th>
+                                    <th class="num-col">Stories</th>
+                                    <th class="num-col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-top-users"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
 </div>
 
+<script type="module" src="{% static 'js/fx/main.js' %}"></script>
 <script>
-$(document).ready(async function() {
-    try {
-        const data = await window.api.get('/api/v1/dashboard/');
-        $('#standalone-broadsheet-dateline').text(data.date_line);
-        $('#standalone-kpi-users').text(data.kpis.total_registered_users.toLocaleString());
-        $('#standalone-kpi-sockets').text(data.kpis.active_websockets_count);
-        $('#standalone-kpi-acceptance').text(data.kpis.friend_request_acceptance_rate + '%');
-        $('#standalone-kpi-verified').text(data.kpis.encryption_verification_rate + '%');
+document.addEventListener('DOMContentLoaded', function () {
+    const charts = {};
+    let currentPeriod = '30d';
+    let lastData = null;
 
-        // Line
-        new window.Chart(document.getElementById('standalone-chart-signups'), {
+    function getTokens() {
+        const cs = getComputedStyle(document.documentElement);
+        return {
+            primary: cs.getPropertyValue('--primary').trim() || '#D6F23D',
+            text: cs.getPropertyValue('--text').trim() || '#0F1413',
+            soft: cs.getPropertyValue('--text-soft').trim() || '#5F6B67',
+            line: cs.getPropertyValue('--line').trim() || '#DDE2E0',
+            surface: cs.getPropertyValue('--surface').trim() || '#FFFFFF',
+            surface2: cs.getPropertyValue('--surface-2').trim() || '#E8ECEA',
+            alert: cs.getPropertyValue('--alert').trim() || '#FF5A4E'
+        };
+    }
+
+    function showDashError(msg) {
+        document.getElementById('dash-error-text').textContent = msg;
+        document.getElementById('dash-error').style.display = 'flex';
+    }
+
+    function clearDashError() {
+        document.getElementById('dash-error').style.display = 'none';
+    }
+
+    function syncThemeIcon() {
+        const t = document.documentElement.getAttribute('data-theme') || 'light';
+        const useEl = document.querySelector('#theme-icon use');
+        if (useEl) useEl.setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
+    }
+
+    syncThemeIcon();
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+            const cur = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = cur === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('app_theme', next); } catch (e) {}
+            syncThemeIcon();
+            if (lastData) renderCharts(lastData);
+        });
+    }
+
+    const userBtn = document.getElementById('btn-rail-user-menu');
+    const userPop = document.getElementById('rail-user-popover');
+    if (userBtn && userPop) {
+        userBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            userPop.classList.toggle('is-open');
+        });
+        document.addEventListener('click', function () {
+            userPop.classList.remove('is-open');
+        });
+    }
+
+    function renderCharts(data) {
+        if (typeof window.Chart === 'undefined') {
+            showDashError('Chart library failed to load. Check your network connection and reload.');
+            return;
+        }
+        const t = getTokens();
+        const tooltipOpts = {
+            backgroundColor: t.surface,
+            titleColor: t.text,
+            bodyColor: t.text,
+            borderColor: t.line,
+            borderWidth: 1,
+            cornerRadius: 12,
+            padding: 10
+        };
+        const scaleOpts = {
+            x: { grid: { color: t.line }, ticks: { color: t.soft, font: { family: 'Figtree', size: 12 } } },
+            y: { beginAtZero: true, grid: { color: t.line }, ticks: { color: t.soft, precision: 0, font: { family: 'Figtree', size: 12 } } }
+        };
+
+        if (charts.signups) charts.signups.destroy();
+        charts.signups = new window.Chart(document.getElementById('chart-signups'), {
             type: 'line',
             data: {
                 labels: data.signups_timeline.labels,
                 datasets: [{
-                    label: 'Registrations',
+                    label: 'Signups',
                     data: data.signups_timeline.counts,
-                    borderColor: '#2F4A3A',
-                    backgroundColor: 'rgba(47, 74, 58, 0.08)'
+                    borderColor: t.text,
+                    backgroundColor: 'rgba(214, 242, 61, 0.12)',
+                    fill: true,
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointBackgroundColor: t.primary,
+                    tension: 0.35
                 }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: tooltipOpts },
+                scales: scaleOpts
             }
         });
 
-        // Doughnut
-        new window.Chart(document.getElementById('standalone-chart-messages'), {
-            type: 'doughnut',
-            data: {
-                labels: data.messages_distribution.labels,
-                datasets: [{
-                    data: data.messages_distribution.counts,
-                    backgroundColor: ['#2F4A3A', '#D9421C', '#6F6552', '#1F1B16']
-                }]
-            }
-        });
-
-        // Bar
-        new window.Chart(document.getElementById('standalone-chart-stories'), {
+        if (charts.messages) charts.messages.destroy();
+        charts.messages = new window.Chart(document.getElementById('chart-messages-bar'), {
             type: 'bar',
             data: {
-                labels: data.stories_timeline.labels,
+                labels: data.messages_timeline.labels,
                 datasets: [{
-                    label: 'Stories',
-                    data: data.stories_timeline.counts,
-                    backgroundColor: '#2F4A3A'
+                    label: 'Messages',
+                    data: data.messages_timeline.counts,
+                    backgroundColor: t.primary,
+                    borderRadius: 6
                 }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: tooltipOpts },
+                scales: scaleOpts
             }
         });
 
-        // Heatmap
-        const grid = $('#standalone-heatmap-grid');
-        grid.empty();
-        grid.append('<div class="mono-meta" style="font-size: 9px;">DAY</div>');
-        for (let h = 0; h < 24; h++) grid.append(`<div class="mono-meta" style="font-size: 9px; text-align: center;">${h}</div>`);
-        data.hourly_heatmap.forEach(row => {
-            grid.append(`<div class="mono-meta" style="font-size: 10px; align-self: center;">${row.day}</div>`);
-            row.hours.forEach((count, hour) => {
-                let opacity = Math.min(1, Math.max(0.08, count / 115));
-                grid.append(`<div class="heatmap-cell" style="background-color: rgba(47, 74, 58, ${opacity});" title="${row.day} ${hour}:00 — ${count} letters"></div>`);
-            });
+        if (charts.breakdown) charts.breakdown.destroy();
+        const distLabels = data.messages_distribution.labels;
+        const distCounts = data.messages_distribution.counts;
+        const distColors = [t.text, t.primary, t.alert];
+        const totalDist = distCounts.reduce((a, b) => a + b, 0);
+
+        charts.breakdown = new window.Chart(document.getElementById('chart-breakdown'), {
+            type: 'doughnut',
+            data: {
+                labels: distLabels,
+                datasets: [{
+                    data: totalDist > 0 ? distCounts : [1],
+                    backgroundColor: totalDist > 0 ? distColors : [t.surface2],
+                    borderColor: t.surface,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: { legend: { display: false }, tooltip: tooltipOpts }
+            }
         });
 
-        // Table
-        let tableHtml = '';
-        data.top_active_users.forEach((u, i) => {
-            tableHtml += `
-                <tr>
-                    <td class="mono-meta">#0${i + 1}</td>
-                    <td><strong>${u.display_name || u.username}</strong></td>
-                    <td class="mono-meta">${u.letters_sent}</td>
-                    <td class="mono-meta">${u.stories_published}</td>
-                    <td class="mono-meta">${u.last_active}</td>
-                </tr>
-            `;
-        });
-        $('#standalone-top-users-body').html(tableHtml);
-
-    } catch (e) {
-        console.error('Standalone dashboard error:', e);
+        const legendEl = document.getElementById('doughnut-legend');
+        legendEl.innerHTML = distLabels.map((lbl, idx) => `
+            <div class="legend-item">
+                <span class="legend-swatch" style="background: ${distColors[idx]};"></span>
+                <span style="flex: 1; color: var(--text);">${lbl}</span>
+                <span class="mono-num text-soft">${distCounts[idx]}</span>
+            </div>
+        `).join('');
     }
+
+    function renderHeatmap(heatmap) {
+        const grid = document.getElementById('dash-heatmap');
+        let html = '<div></div>';
+        for (let h = 0; h < 24; h += 2) {
+            html += `<div class="mono-num text-soft" style="font-size: 10px; text-align: center;">${h}</div>`;
+        }
+        heatmap.forEach((row) => {
+            html += `<div class="text-soft" style="font-size: 12px;">${row.day}</div>`;
+            for (let h = 0; h < 24; h += 2) {
+                const count = row.hours[h] + row.hours[h + 1];
+                const bg = count > 0
+                    ? `rgba(214, 242, 61, ${Math.min(1, Math.max(0.25, count / 10))})`
+                    : 'var(--surface-2)';
+                html += `<div class="heatmap-cell" style="background: ${bg};" title="${row.day} ${h}:00-${h + 2}:00 (${count})"></div>`;
+            }
+        });
+        grid.innerHTML = html;
+    }
+
+    async function loadDashboard(params) {
+        clearDashError();
+        try {
+            const data = await window.api.get('/api/v1/platform/dashboard/', params);
+            lastData = data;
+            document.getElementById('dash-subtitle').textContent = data.date_line;
+
+            const exportUrl = '/api/v1/platform/dashboard/export/?' + new URLSearchParams(params).toString();
+            document.getElementById('btn-export-csv').setAttribute('href', exportUrl);
+
+            const updateNum = (id, val, suffix = '') => {
+                const el = document.getElementById(id);
+                if (window.FX && window.FX.animateCountUp) {
+                    window.FX.animateCountUp(el, val, suffix);
+                } else {
+                    el.textContent = `${val}${suffix}`;
+                }
+            };
+
+            updateNum('kpi-users', data.kpis.total_registered_users);
+            updateNum('kpi-live', data.kpis.active_websockets_count);
+            updateNum('kpi-messages', data.kpis.total_messages);
+            updateNum('kpi-accept', data.kpis.friend_request_acceptance_rate, '%');
+            updateNum('kpi-stories', data.kpis.total_stories);
+
+            renderCharts(data);
+            renderHeatmap(data.hourly_heatmap || []);
+
+            const tbody = document.getElementById('dash-top-users');
+            if (!data.top_active_users || data.top_active_users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-soft" style="padding: 24px 8px;">No activity recorded in this range.</td></tr>';
+            } else {
+                tbody.innerHTML = data.top_active_users.map((u) => `
+                    <tr>
+                        <td><strong>${u.display_name || u.username}</strong></td>
+                        <td class="num-col">${u.letters_sent}</td>
+                        <td class="num-col">${u.stories_published}</td>
+                        <td class="num-col text-soft">${u.last_active}</td>
+                    </tr>
+                `).join('');
+            }
+        } catch (err) {
+            showDashError(err.message || 'Unable to load dashboard data.');
+        }
+    }
+
+    document.querySelectorAll('.seg-btn[data-period]').forEach((btn) => {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('.seg-btn[data-period]').forEach((b) => b.classList.remove('active'));
+            this.classList.add('active');
+            currentPeriod = this.dataset.period;
+            const customBox = document.getElementById('custom-date-inputs');
+            if (currentPeriod === 'custom') {
+                customBox.style.display = 'flex';
+            } else {
+                customBox.style.display = 'none';
+                loadDashboard({ period: currentPeriod });
+            }
+        });
+    });
+
+    document.getElementById('btn-apply-custom-range').addEventListener('click', function () {
+        const start = document.getElementById('dash-start-date').value;
+        const end = document.getElementById('dash-end-date').value;
+        if (!start || !end) {
+            showDashError('Select both start and end dates.');
+            return;
+        }
+        loadDashboard({ period: 'custom', start: start, end: end });
+    });
+
+    loadDashboard({ period: '30d' });
 });
 </script>
 {% endblock %}

@@ -1,0 +1,119 @@
+<aside class="app-rail" aria-label="Primary navigation">
+    <a href="{% url 'home' %}" class="rail-brand" title="Chats" aria-label="Chats home">
+        <svg class="icon icon-sm"><use href="#i-chat"></use></svg>
+    </a>
+
+    <nav class="rail-group" aria-label="Main sections">
+        {% if active_nav == 'dashboard' %}
+        <a href="{% url 'home' %}" class="rail-item" title="Chats" aria-label="Chats">
+            <svg class="icon"><use href="#i-chat"></use></svg>
+        </a>
+        <a href="{% url 'home' %}#people" class="rail-item" title="People" aria-label="People">
+            <svg class="icon"><use href="#i-people"></use></svg>
+        </a>
+        <a href="{% url 'home' %}#stories" class="rail-item" title="Stories" aria-label="Stories">
+            <svg class="icon"><use href="#i-stories"></use></svg>
+        </a>
+        {% if request.user.is_staff %}
+        <a href="{% url 'dashboard' %}" class="rail-item active" title="Dashboard" aria-label="Dashboard">
+            <svg class="icon"><use href="#i-chart"></use></svg>
+        </a>
+        {% endif %}
+        {% else %}
+        <button type="button" class="rail-item active" data-nav="conversations" title="Chats" aria-label="Chats">
+            <svg class="icon"><use href="#i-chat"></use></svg>
+        </button>
+        <button type="button" class="rail-item" data-nav="contacts" title="People" aria-label="People">
+            <svg class="icon"><use href="#i-people"></use></svg>
+        </button>
+        <button type="button" class="rail-item" data-nav="stories" title="Stories" aria-label="Stories">
+            <svg class="icon"><use href="#i-stories"></use></svg>
+        </button>
+        {% if request.user.is_staff %}
+        <a href="{% url 'dashboard' %}" class="rail-item" title="Dashboard" aria-label="Dashboard">
+            <svg class="icon"><use href="#i-chart"></use></svg>
+        </a>
+        {% endif %}
+        {% endif %}
+    </nav>
+
+    <div class="rail-group">
+        <button type="button" class="rail-item" id="theme-toggle-btn" title="Toggle theme" aria-label="Toggle theme">
+            <svg class="icon" id="theme-icon"><use href="#i-moon"></use></svg>
+        </button>
+
+        {% if active_nav != 'dashboard' %}
+        <button type="button" class="rail-item" data-nav="settings" title="Settings" aria-label="Settings">
+            <svg class="icon"><use href="#i-gear"></use></svg>
+        </button>
+        {% endif %}
+
+        <div class="rail-user-wrap">
+            <button type="button" class="rail-user-btn" id="btn-rail-user-menu" title="Account" aria-label="Account menu" aria-expanded="false">
+                <span class="avatar avatar-sm">{{ request.user.username|slice:":2"|upper }}</span>
+            </button>
+            <div class="rail-popover-menu" id="rail-user-popover" role="menu">
+                {% if active_nav != 'dashboard' %}
+                <button type="button" class="menu-item-btn" id="btn-open-my-profile" role="menuitem">
+                    <svg class="icon icon-sm"><use href="#i-user"></use></svg>
+                    <span>Profile</span>
+                </button>
+                {% endif %}
+                <a href="{% url 'logout' %}" class="menu-item-btn" role="menuitem">
+                    <svg class="icon icon-sm"><use href="#i-logout"></use></svg>
+                    <span>Log out</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<nav class="mobile-tab-bar" aria-label="Mobile navigation">
+    {% if active_nav == 'dashboard' %}
+    <a href="{% url 'home' %}" class="mobile-tab-item">
+        <svg class="icon"><use href="#i-chat"></use></svg>
+        <span>Chats</span>
+    </a>
+    <a href="{% url 'home' %}#people" class="mobile-tab-item">
+        <svg class="icon"><use href="#i-people"></use></svg>
+        <span>People</span>
+    </a>
+    <a href="{% url 'home' %}#stories" class="mobile-tab-item">
+        <svg class="icon"><use href="#i-stories"></use></svg>
+        <span>Stories</span>
+    </a>
+    {% if request.user.is_staff %}
+    <a href="{% url 'dashboard' %}" class="mobile-tab-item active">
+        <svg class="icon"><use href="#i-chart"></use></svg>
+        <span>Dashboard</span>
+    </a>
+    {% endif %}
+    <a href="{% url 'logout' %}" class="mobile-tab-item">
+        <svg class="icon"><use href="#i-logout"></use></svg>
+        <span>Log out</span>
+    </a>
+    {% else %}
+    <button type="button" class="mobile-tab-item mobile-nav-btn active" data-nav="conversations">
+        <svg class="icon"><use href="#i-chat"></use></svg>
+        <span>Chats</span>
+    </button>
+    <button type="button" class="mobile-tab-item mobile-nav-btn" data-nav="contacts">
+        <svg class="icon"><use href="#i-people"></use></svg>
+        <span>People</span>
+    </button>
+    <button type="button" class="mobile-tab-item mobile-nav-btn" data-nav="stories">
+        <svg class="icon"><use href="#i-stories"></use></svg>
+        <span>Stories</span>
+    </button>
+    {% if request.user.is_staff %}
+    <a href="{% url 'dashboard' %}" class="mobile-tab-item">
+        <svg class="icon"><use href="#i-chart"></use></svg>
+        <span>Dashboard</span>
+    </a>
+    {% endif %}
+    <button type="button" class="mobile-tab-item mobile-nav-btn" data-nav="settings">
+        <svg class="icon"><use href="#i-gear"></use></svg>
+        <span>Settings</span>
+    </button>
+    {% endif %}
+</nav>

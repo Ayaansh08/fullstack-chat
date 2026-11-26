@@ -1,0 +1,149 @@
+/* Django Admin Deep Lagoon Customization */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap');
+
+:root {
+  --admin-bg: #0B1F20;
+  --admin-surface: #112B2B;
+  --admin-surface-2: #183836;
+  --admin-line: #2B5754;
+  --admin-text: #F2EEE3;
+  --admin-text-soft: #93B1AB;
+  --admin-primary: #FF5B3A;
+  --admin-accent: #D8F34A;
+}
+
+body {
+  background: var(--admin-bg) !important;
+  color: var(--admin-text) !important;
+  font-family: "Instrument Sans", sans-serif !important;
+}
+
+#header {
+  background: var(--admin-surface) !important;
+  color: var(--admin-text) !important;
+  border-bottom: 2px solid var(--admin-primary) !important;
+  padding: 12px 24px !important;
+}
+
+#header a {
+  color: var(--admin-text) !important;
+  font-family: "Archivo", sans-serif !important;
+  font-weight: 800 !important;
+}
+
+#branding h1 {
+  font-family: "Archivo", sans-serif !important;
+  font-size: 20px !important;
+  letter-spacing: -0.01em !important;
+}
+
+#branding h1 a:link, #branding h1 a:visited {
+  color: var(--admin-text) !important;
+}
+
+#user-tools {
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 11px !important;
+  color: var(--admin-text-soft) !important;
+}
+
+#user-tools a {
+  color: var(--admin-primary) !important;
+  border-bottom: 1px solid var(--admin-primary) !important;
+}
+
+div.breadcrumbs {
+  background: var(--admin-surface-2) !important;
+  color: var(--admin-text-soft) !important;
+  font-family: "Instrument Sans", sans-serif !important;
+  font-size: 12px !important;
+  border-bottom: 1px solid var(--admin-line) !important;
+}
+
+div.breadcrumbs a {
+  color: var(--admin-text) !important;
+}
+
+.module {
+  background: var(--admin-surface) !important;
+  border: 1px solid var(--admin-line) !important;
+  border-radius: 4px !important;
+}
+
+.module caption, .module h2 {
+  background: var(--admin-surface-2) !important;
+  color: var(--admin-text) !important;
+  font-family: "Archivo", sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid var(--admin-line) !important;
+}
+
+#changelist table {
+  background: var(--admin-surface) !important;
+}
+
+#changelist table thead th {
+  background: var(--admin-surface-2) !important;
+  color: var(--admin-text-soft) !important;
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid var(--admin-line) !important;
+}
+
+#changelist table tbody tr {
+  border-bottom: 1px solid var(--admin-line) !important;
+}
+
+#changelist table tbody tr:hover {
+  background: var(--admin-surface-2) !important;
+}
+
+#changelist table tbody td {
+  color: var(--admin-text) !important;
+  font-family: "Instrument Sans", sans-serif !important;
+  font-size: 13px !important;
+}
+
+.button, input[type=submit], input[type=button], .submit-row input {
+  background: var(--admin-primary) !important;
+  color: #0B1F20 !important;
+  font-weight: 600 !important;
+  border: none !important;
+  border-radius: 4px !important;
+  font-family: "Instrument Sans", sans-serif !important;
+  padding: 8px 16px !important;
+  cursor: pointer !important;
+}
+
+.button:hover, input[type=submit]:hover, input[type=button]:hover {
+  opacity: 0.9 !important;
+}
+
+.button.default, input[type=submit].default {
+  background: var(--admin-primary) !important;
+}
+
+input[type=text], input[type=password], input[type=email], textarea, select {
+  background: var(--admin-surface-2) !important;
+  border: 1px solid var(--admin-line) !important;
+  border-radius: 4px !important;
+  color: var(--admin-text) !important;
+  padding: 6px 10px !important;
+}
+
+input[type=text]:focus, textarea:focus, select:focus {
+  border-color: var(--admin-primary) !important;
+}
+
+code {
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 11px !important;
+  color: var(--admin-accent) !important;
+  background: rgba(0,0,0,0.3) !important;
+  padding: 2px 4px !important;
+  border-radius: 2px !important;
+}
